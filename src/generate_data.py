@@ -319,7 +319,11 @@ def _lerp(a: float, b: float, t: float) -> float:
 
 
 def _archetype_fraction(
-    archetype: str, params: dict[str, Any], week_pos: int, total_weeks: int
+    archetype: str,
+    params: dict[str, Any],
+    week_pos: int,
+    total_weeks: int,
+    pr_cycle_change: float,
 ) -> tuple[float, float, float]:
     """Return breadth (0-1), depth (sessions per active user), pr cycle multiplier."""
     t = week_pos / max(total_weeks - 1, 1)
@@ -354,8 +358,8 @@ def _archetype_fraction(
         breadth = 0.5
         depth = 5.0
 
-    lo, hi = params["pr_cycle_change_pct"]
-    cycle_mult = 1.0 + _lerp(lo, hi, t)
+    t_clamped = max(0.0, min(1.0, t))
+    cycle_mult = 1.0 + pr_cycle_change * t_clamped
     return breadth, depth, cycle_mult
 
 
@@ -407,10 +411,12 @@ def generate(config: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame]:
         week_indices = _applicable_week_indices(contract_start, total_weeks)
         n_account_weeks = len(week_indices)
         baseline_cycle = 35.0 + (idx % 6) * 4.0
+        lo, hi = params["pr_cycle_change_pct"]
+        pr_cycle_change = float(rng.uniform(lo, hi))
 
         for pos, wi in enumerate(week_indices):
             breadth, depth, cycle_mult = _archetype_fraction(
-                archetype, params, pos, n_account_weeks
+                archetype, params, pos, n_account_weeks, pr_cycle_change
             )
             noise_b = 1.0 + rng.uniform(-0.05, 0.05)
             breadth = float(np.clip(breadth * noise_b, 0.05, 0.99))

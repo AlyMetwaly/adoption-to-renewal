@@ -140,3 +140,49 @@ def test_evaluating_alternative_only_competitor_evaluation(frames) -> None:
 def test_week_calendar_anchors() -> None:
     assert WEEK_1_START == date(2026, 6, 22)
     assert WEEK_1_START + timedelta(days=25 * 7) == date(2026, 12, 14)
+
+
+def _mean_cycle_first_last_four(
+    accounts_df: pd.DataFrame, telemetry_df: pd.DataFrame
+) -> dict[str, tuple[float, float]]:
+    """Per account_id: (mean of first 4 weeks, mean of last 4 weeks) cycle hours."""
+    out: dict[str, tuple[float, float]] = {}
+    for aid, grp in telemetry_df.groupby("account_id", sort=False):
+        ordered = grp.sort_values("week_start")
+        cycles = ordered["median_pr_cycle_hours"].tolist()
+        if len(cycles) < 8:
+            continue
+        out[aid] = (float(sum(cycles[:4]) / 4), float(sum(cycles[-4:]) / 4))
+    return out
+
+
+def _pct_change(first: float, last: float) -> float:
+    if first == 0:
+        return 0.0
+    return (last - first) / first * 100.0
+
+
+def test_pr_cycle_trend_by_archetype(frames) -> None:
+    accounts_df, telemetry_df = frames
+    archetype_by_id = accounts_df.set_index("account_id")["archetype"].to_dict()
+    first_last = _mean_cycle_first_last_four(accounts_df, telemetry_df)
+
+    by_arch: dict[str, list[float]] = {}
+    for aid, (first, last) in first_last.items():
+        arch = archetype_by_id[aid]
+        by_arch.setdefault(arch, []).append(_pct_change(first, last))
+
+    for arch, changes in by_arch.items():
+        mean_pct = sum(changes) / len(changes)
+        if arch == "healthy_expander":
+            assert mean_pct <= -15.0, f"{arch} mean {mean_pct}"
+        elif arch == "fast_ramp":
+            assert mean_pct <= -12.0, f"{arch} mean {mean_pct}"
+        elif arch == "small_but_valuable":
+            assert mean_pct <= -20.0, f"{arch} mean {mean_pct}"
+        elif arch == "reorg_decline":
+            assert mean_pct >= 5.0, f"{arch} mean {mean_pct}"
+        elif arch in ("silent_churn", "flat_stable"):
+            assert -6.0 <= mean_pct <= 6.0, f"{arch} mean {mean_pct}"
+        elif arch == "competitor_evaluation":
+            assert -15.0 <= mean_pct <= 2.0, f"{arch} mean {mean_pct}"
