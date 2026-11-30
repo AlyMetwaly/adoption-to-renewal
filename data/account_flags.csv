@@ -1,0 +1,14 @@
+account_id,flag,priority,why,next_action
+A03,renewal_at_risk,0,health score 23 (red) with renewal in 76 days,Escalate to the account lead and AE this week; agree a save plan with dated milestones.
+A01,competitive_risk,1,evaluating an alternative with renewal in 31 days,Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.
+A02,competitive_risk,1,evaluating an alternative with renewal in 57 days,Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.
+A03,champion_risk,2,active-seat share dropped +20% vs lookback window; executive sponsor disengaged,Identify and brief a new champion; book an executive sponsor reset within two weeks.
+A10,champion_risk,2,active-seat share dropped +24% vs lookback window; executive sponsor disengaged,Identify and brief a new champion; book an executive sponsor reset within two weeks.
+A11,champion_risk,2,active-seat share dropped +23% vs lookback window; executive sponsor disengaged,Identify and brief a new champion; book an executive sponsor reset within two weeks.
+A14,champion_risk,2,active-seat share dropped +21% vs lookback window; executive sponsor disengaged,Identify and brief a new champion; book an executive sponsor reset within two weeks.
+A08,silent_churn,3,"70% of seats active, but sessions per user flat (+3%) and PR cycle time flat (+3%)",Run a workflow audit with three teams to find where use stops at autocomplete; launch enablement on one agent workflow.
+A09,silent_churn,3,"69% of seats active, but sessions per user flat (+3%) and PR cycle time flat (-3%)",Run a workflow audit with three teams to find where use stops at autocomplete; launch enablement on one agent workflow.
+A04,expansion_signal,4,85% seat adoption with improving delivery (-26% cycle time),"Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data."
+A06,expansion_signal,4,71% seat adoption at green tier; 1.5x engineers to licensed seats,"Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data."
+A07,expansion_signal,4,88% seat adoption with improving delivery (-23% cycle time),"Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data."
+A15,expansion_signal,4,96% seat adoption at green tier; 2.2x engineers to licensed seats,"Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data."

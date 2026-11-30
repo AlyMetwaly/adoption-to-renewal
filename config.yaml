@@ -1,0 +1,60 @@
+# RNG seed for reproducible synthetic data
+seed: 42
+# As-of date for scores, flags and value audit
+report_date: "2026-12-15"
+# Number of synthetic enterprise accounts
+n_accounts: 15
+# Weeks of telemetry history per account
+weeks: 26
+windows:
+  # Baseline comparison window (weeks)
+  baseline_weeks: 4
+  # Recent activity window (weeks)
+  recent_weeks: 4
+scoring:
+  weights:
+    breadth: 25
+    depth: 20
+    outcome: 25
+    quality: 10
+    relationship: 20
+  tiers:
+    # Minimum score for green tier
+    green_min: 70
+    # Minimum score for amber tier (below green_min)
+    amber_min: 50
+  # Days without QBR before relationship penalty
+  qbr_stale_days: 120
+  normalization:
+    breadth_full: 0.85
+    depth_full: 12
+    outcome_best_change: -0.25
+    outcome_zero_change: 0.15
+    quality_best_change: -0.20
+    quality_zero_change: 0.20
+    sponsor_share: 0.6
+    qbr_full_days: 60
+    qbr_zero_days: 180
+flags:
+  silent_churn:
+    breadth_min: 0.60
+    flat_band: 0.05
+  champion_risk:
+    breadth_drop: 0.20
+    lookback_weeks: 6
+  competitive_risk:
+    renewal_days: 120
+  renewal_at_risk:
+    renewal_days: 120
+  expansion_signal:
+    breadth_min: 0.85
+    engineers_to_seats_ratio: 1.5
+value_audit:
+  hours_saved_factor: 0.15
+  max_hours_saved_per_week: 4
+  working_hours_per_year: 1650
+  loaded_cost_per_engineer_eur: 100000
+  # Public list price for a Premium team seat; enterprise pricing is quote-based
+  seat_price_usd_month: 30
+  # FX assumption; update before publishing results
+  usd_to_eur: 0.92
