@@ -19,4 +19,7 @@ pytest
 
 ## Data
 
-All data in this repo is synthetic. No real companies or customers.
+- `data/accounts.csv` — account_id, name, industry, region, engineers, seats_purchased, seat_tier, contract_start, renewal_date, exec_sponsor, sponsor_engaged, last_qbr_date, evaluating_alternative, archetype.
+- `data/weekly_telemetry.csv` — account_id, week_index, week_start, weekly_active_users, agent_sessions, prs_merged, median_pr_cycle_hours, ai_assisted_pr_share, defect_escape_rate, support_tickets.
+
+Account names are invented. Any resemblance to real companies is unintended.

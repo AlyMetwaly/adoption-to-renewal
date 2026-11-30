@@ -1,0 +1,16 @@
+account_id,name,industry,region,engineers,seats_purchased,seat_tier,contract_start,renewal_date,exec_sponsor,sponsor_engaged,last_qbr_date,evaluating_alternative,archetype
+A01,Kestrava Freight,Logistics,Nordics,420,350,Premium,2026-01-15,2027-01-15,VP Engineering,True,2026-09-16,True,competitor_evaluation
+A02,Orvane Health,Healthcare,DACH,680,500,Premium,2026-02-10,2027-02-10,CTO,True,2026-09-16,True,competitor_evaluation
+A03,Larkmere Energy,Energy,UK,950,600,Premium,2026-03-01,2027-03-01,Head of Platform Engineering,False,2026-07-28,False,reorg_decline
+A04,Tesselby Bank,Financial Services,Benelux,1200,900,Premium,2026-04-10,2027-04-10,Director of Developer Experience,True,2026-10-31,False,healthy_expander
+A05,Vardon Mobility,Automotive,DACH,310,280,Premium,2026-09-07,2027-09-07,Chief Architect,True,2026-11-05,False,fast_ramp
+A06,Quillith Retail,Retail,UK,180,120,Premium,2026-09-07,2027-09-07,VP Engineering,True,2026-11-05,False,fast_ramp
+A07,Morrowen Insurance,Insurance,Nordics,740,520,Premium,2026-05-05,2027-05-05,CTO,True,2026-10-31,False,healthy_expander
+A08,Selkari Games,Gaming,Nordics,220,180,Premium,2026-04-20,2027-04-20,Head of Platform Engineering,True,2026-09-06,False,silent_churn
+A09,Haldvik Maritime,Maritime,Nordics,150,110,Premium,2026-05-12,2027-05-12,Director of Developer Experience,True,2026-09-06,False,silent_churn
+A10,Brightfen Telecom,Telecom,DACH,1600,1100,Premium,2026-04-28,2027-04-28,Chief Architect,False,2026-07-18,False,champion_left
+A11,Ashwyn Pharma,Pharmaceuticals,Benelux,890,650,Premium,2026-06-01,2027-06-01,VP Engineering,False,2026-07-18,False,champion_left
+A12,Corvella Media,Media,UK,340,250,Premium,2026-05-18,2027-05-18,CTO,True,2026-08-07,False,flat_stable
+A13,Nyberra Logistics,Logistics,Benelux,520,400,Premium,2026-06-15,2027-06-15,Head of Platform Engineering,True,2026-08-07,False,flat_stable
+A14,Pellora Software,Software,DACH,480,380,Premium,2026-05-25,2027-05-25,Director of Developer Experience,False,2026-07-28,False,reorg_decline
+A15,Elsund Automotive,Automotive,Benelux,110,50,Premium,2026-04-22,2027-04-22,Chief Architect,True,2026-10-21,False,small_but_valuable
