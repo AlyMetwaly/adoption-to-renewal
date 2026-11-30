@@ -25,6 +25,16 @@ scoring:
     amber_min: 50
   # Days without QBR before relationship penalty
   qbr_stale_days: 120
+  normalization:
+    breadth_full: 0.85
+    depth_full: 12
+    outcome_best_change: -0.25
+    outcome_zero_change: 0.15
+    quality_best_change: -0.20
+    quality_zero_change: 0.20
+    sponsor_share: 0.6
+    qbr_full_days: 60
+    qbr_zero_days: 180
 flags:
   silent_churn:
     breadth_min: 0.60

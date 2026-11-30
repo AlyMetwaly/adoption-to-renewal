@@ -23,3 +23,9 @@ pytest
 - `data/weekly_telemetry.csv` — account_id, week_index, week_start, weekly_active_users, agent_sessions, prs_merged, median_pr_cycle_hours, ai_assisted_pr_share, defect_escape_rate, support_tickets.
 
 Account names are invented. Any resemblance to real companies is unintended.
+
+## How scoring works
+
+Health scores combine five components from recent telemetry versus an early baseline window: **breadth** (seat adoption, 25 pts), **depth** (agent sessions per active user, 20 pts), **outcome** (PR cycle-time change, 25 pts), **quality** (defect escape-rate change, 10 pts) and **relationship** (sponsor engagement and QBR recency, 20 pts). Tier is green, amber or red from configured cutoffs.
+
+Risk flags: **renewal_at_risk** — red tier with renewal soon; **competitive_risk** — flagged as evaluating an alternative near renewal; **champion_risk** — sharp breadth drop and/or disengaged sponsor; **silent_churn** — high seat use but flat depth and delivery; **expansion_signal** — strong adoption or engineer/seat ratio with room to grow. Scores use telemetry and account fields only, never the archetype label.

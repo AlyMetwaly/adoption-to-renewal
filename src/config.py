@@ -64,6 +64,52 @@ def _validate_scoring(scoring: Any) -> None:
             f"amber_min ({amber_min})"
         )
 
+    _validate_scoring_normalization(scoring.get("normalization", {}))
+
+
+def _validate_scoring_normalization(normalization: Any) -> None:
+    if not isinstance(normalization, dict) or not normalization:
+        raise ValueError("scoring.normalization must be a non-empty mapping")
+
+    sponsor_share = normalization.get("sponsor_share")
+    if sponsor_share is None or not (0 <= sponsor_share <= 1):
+        raise ValueError("scoring.normalization.sponsor_share must be between 0 and 1")
+
+    outcome_best = normalization.get("outcome_best_change")
+    outcome_zero = normalization.get("outcome_zero_change")
+    if outcome_best is None or outcome_zero is None:
+        raise ValueError(
+            "scoring.normalization must include outcome_best_change and outcome_zero_change"
+        )
+    if outcome_best >= outcome_zero:
+        raise ValueError(
+            "scoring.normalization.outcome_best_change must be less than "
+            "outcome_zero_change"
+        )
+
+    quality_best = normalization.get("quality_best_change")
+    quality_zero = normalization.get("quality_zero_change")
+    if quality_best is None or quality_zero is None:
+        raise ValueError(
+            "scoring.normalization must include quality_best_change and quality_zero_change"
+        )
+    if quality_best >= quality_zero:
+        raise ValueError(
+            "scoring.normalization.quality_best_change must be less than "
+            "quality_zero_change"
+        )
+
+    qbr_full = normalization.get("qbr_full_days")
+    qbr_zero = normalization.get("qbr_zero_days")
+    if qbr_full is None or qbr_zero is None:
+        raise ValueError(
+            "scoring.normalization must include qbr_full_days and qbr_zero_days"
+        )
+    if qbr_full >= qbr_zero:
+        raise ValueError(
+            "scoring.normalization.qbr_full_days must be less than qbr_zero_days"
+        )
+
 
 def _validate_value_audit(value_audit: Any) -> None:
     if not isinstance(value_audit, dict) or not value_audit:
