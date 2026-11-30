@@ -186,3 +186,32 @@ def test_pr_cycle_trend_by_archetype(frames) -> None:
             assert -6.0 <= mean_pct <= 6.0, f"{arch} mean {mean_pct}"
         elif arch == "competitor_evaluation":
             assert -15.0 <= mean_pct <= 2.0, f"{arch} mean {mean_pct}"
+
+
+def _mean_defect_first_last_four(telemetry_df: pd.DataFrame) -> dict[str, tuple[float, float]]:
+    """Per account_id: (mean defect first 4 weeks, mean defect last 4 weeks)."""
+    out: dict[str, tuple[float, float]] = {}
+    for aid, grp in telemetry_df.groupby("account_id", sort=False):
+        ordered = grp.sort_values("week_start")
+        defects = ordered["defect_escape_rate"].tolist()
+        if len(defects) < 8:
+            continue
+        out[aid] = (float(sum(defects[:4]) / 4), float(sum(defects[-4:]) / 4))
+    return out
+
+
+def test_defect_rate_trend_by_archetype(frames) -> None:
+    accounts_df, telemetry_df = frames
+    archetype_by_id = accounts_df.set_index("account_id")["archetype"].to_dict()
+    first_last = _mean_defect_first_last_four(telemetry_df)
+
+    by_arch: dict[str, list[tuple[float, float]]] = {}
+    for aid, pair in first_last.items():
+        arch = archetype_by_id[aid]
+        by_arch.setdefault(arch, []).append(pair)
+
+    for arch in ("healthy_expander", "fast_ramp", "small_but_valuable"):
+        for first, last in by_arch[arch]:
+            assert last < first, f"{arch} defect last {last} not < first {first}"
+    for first, last in by_arch["reorg_decline"]:
+        assert last > first, f"reorg_decline defect last {last} not > first {first}"

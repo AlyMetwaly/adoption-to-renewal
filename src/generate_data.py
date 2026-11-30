@@ -435,7 +435,7 @@ def generate(config: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame]:
 
             ai_share = float(np.clip(0.15 + (depth_n / 22.0) * 0.65 + rng.uniform(-0.03, 0.03), 0.0, 1.0))
 
-            defect_base = 0.05 - (cycle_mult - 1.0) * 0.08
+            defect_base = 0.05 + (cycle_mult - 1.0) * 0.08
             if archetype == "reorg_decline":
                 defect_base += 0.02 * (pos / max(n_account_weeks - 1, 1))
             defect_escape_rate = float(np.clip(defect_base + rng.uniform(-0.01, 0.01), 0.02, 0.08))
