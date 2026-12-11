@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adoption to Renewal: account health and value audit</title>
+<style>
+  :root {
+    --paper: #fafaf7;
+    --card: #ffffff;
+    --ink: #1c2430;
+    --muted: #5b6573;
+    --rule: #dcdfe3;
+    --red: #b42318;
+    --red-bg: #fdeceb;
+    --amber: #915b00;
+    --amber-bg: #fdf3dc;
+    --green: #1f6b3a;
+    --green-bg: #e6f3ea;
+    --accent: #23415f;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .num, td.n, th.n { font-variant-numeric: tabular-nums; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  header.top { border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 8px; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.25rem; margin: 48px 0 4px; letter-spacing: -0.005em; }
+  h3 { font-size: 1rem; margin: 0; }
+  p { margin: 8px 0; }
+  .sub { color: var(--muted); margin: 0; }
+  .badge {
+    display: inline-block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; border: 1px solid var(--ink); border-radius: 3px; padding: 1px 6px;
+    margin-right: 6px;
+  }
+  nav.jump { margin: 12px 0 0; font-size: 0.9rem; }
+  nav.jump a { color: var(--accent); margin-right: 16px; }
+  .lede { color: var(--muted); max-width: 70ch; margin: 4px 0 16px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 8px; }
+  .kpi { background: var(--card); border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px; }
+  .kpi .v { font-size: 1.6rem; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+  .pill {
+    display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 0.78rem;
+    font-weight: 600; white-space: nowrap;
+  }
+  .pill.red { background: var(--red-bg); color: var(--red); }
+  .pill.amber { background: var(--amber-bg); color: var(--amber); }
+  .pill.green { background: var(--green-bg); color: var(--green); }
+  .tag { display: inline-block; font-size: 0.78rem; color: var(--muted); border: 1px solid var(--rule);
+         border-radius: 3px; padding: 0 6px; margin: 0 4px 2px 0; white-space: nowrap; }
+
+  .queue { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-top: 3px solid var(--red);
+          border-radius: 4px; padding: 14px 16px; }
+  .card header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card .rank { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .card .meta { color: var(--muted); font-size: 0.85rem; margin: 2px 0 10px; }
+  .card .urg { font-weight: 650; color: var(--red); font-size: 0.85rem; }
+  dl.dec { margin: 0; font-size: 0.9rem; }
+  dl.dec dt { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+              color: var(--muted); margin-top: 10px; }
+  dl.dec dd { margin: 1px 0 0; }
+  dl.dec ul { margin: 2px 0 0; padding-left: 18px; }
+  .next { font-size: 0.9rem; color: var(--muted); margin-top: 12px; }
+
+  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+       background: #f3f4f1; position: sticky; top: 0; }
+  th.n, td.n { text-align: right; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tr.queued td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+  td .sub { font-size: 0.8rem; }
+  .note { font-size: 0.85rem; color: var(--muted); margin: 8px 0; max-width: 80ch; }
+  .warn { color: var(--amber); font-weight: 600; font-size: 0.78rem; }
+  .none { color: var(--muted); font-style: italic; }
+
+  details { background: var(--card); border: 1px solid var(--rule); border-radius: 4px;
+            padding: 8px 12px; margin: 6px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 6px 0 2px; color: #2c3644; }
+
+  .cannot { background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--amber);
+            border-radius: 4px; padding: 4px 18px 12px; }
+  .cannot li { margin: 8px 0; }
+  .method { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .method dl { margin: 0; font-size: 0.9rem; }
+  .method dt { font-weight: 650; margin-top: 8px; }
+  .method dd { margin: 0; color: #2c3644; }
+  footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--rule);
+           color: var(--muted); font-size: 0.82rem; }
+
+  @media (max-width: 860px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .queue, .method { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    main { padding: 0; }
+    .card, .kpi, details, .scroll { break-inside: avoid; }
+    details { display: block; }
+    th { position: static; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+  <h1>Adoption to Renewal</h1>
+  <p class="sub"><span class="badge">Synthetic data</span>Account health, renewal risk and value audit for AI coding-assistant rollouts. {{ summary.n_accounts }} invented accounts, as of {{ report_date }}.</p>
+  <nav class="jump" aria-label="Sections">
+    <a href="#act">Where to act first</a>
+    <a href="#accounts">All accounts</a>
+    <a href="#value">Value audit</a>
+    <a href="#cannot">What this cannot prove</a>
+    <a href="#method">Method</a>
+  </nav>
+</header>
+
+<section id="act">
+  <div class="kpis">
+    <div class="kpi"><div class="v">{{ summary.n_in_window }} of {{ summary.n_accounts }}</div><div class="l">accounts with a renewal risk flag and a renewal inside {{ summary.window }} days</div></div>
+    <div class="kpi"><div class="v">{{ summary.queue_licence }}</div><div class="l">annual licence value in the three-account action queue</div></div>
+    <div class="kpi"><div class="v">{{ summary.n_measurable }} of {{ summary.n_accounts }}</div><div class="l">accounts show a measurable gain. {{ summary.n_break_even_low }} of them clear break-even in the low case</div></div>
+    <div class="kpi"><div class="v">{{ summary.seat_use }}</div><div class="l">of purchased seats active in the recent window, weighted by seats</div></div>
+  </div>
+  <p class="note">Health: {{ summary.tiers.green }} green, {{ summary.tiers.amber }} amber, {{ summary.tiers.red }} red. Total annual licence across the portfolio: {{ summary.total_licence }}.</p>
+
+  <h2>Where to act first</h2>
+  <p class="lede">Flagged accounts that renew inside {{ summary.window }} days, ranked by licence value at stake. Each card runs signal, action, what to verify first, and what done looks like. Flags are hypotheses to check, not predictions of churn.</p>
+  <div class="queue">
+  {% for q in queue %}
+    <article class="card">
+      <header>
+        <span class="rank">#{{ q.rank }}</span>
+        <span class="urg">{{ q.urgency }}</span>
+      </header>
+      <h3>{{ q.name }}</h3>
+      <p class="meta">{{ q.context }}</p>
+      <p style="margin:0 0 4px">
+        <span class="pill {{ q.tier }}">{{ q.tier | capitalize }} {{ q.score }}</span>
+        <span class="num"> renews in {{ q.days }} days</span>
+        <span class="num"> · {{ q.licence }} licence</span>
+      </p>
+      <p style="margin:0">{% for f in q.flags %}<span class="tag">{{ f }}</span>{% endfor %}</p>
+      <dl class="dec">
+        <dt>Signal</dt><dd>{{ q.signal }}</dd>
+        <dt>Action</dt><dd>{{ q.action }}</dd>
+        <dt>Verify first</dt>
+        <dd>{{ q.verify }}
+          <ul>{% for f in q.facts %}<li>{{ f }}</li>{% endfor %}</ul>
+        </dd>
+        <dt>Done when</dt><dd>{{ q.done_when }}</dd>
+      </dl>
+    </article>
+  {% endfor %}
+  </div>
+  {% if next_in_line %}
+  <p class="next">Next in line: <strong>{{ next_in_line.name }}</strong>, {{ next_in_line.licence }} licence, {{ next_in_line.flag }}, renews in {{ next_in_line.days }} days{% if next_in_line.outside_window %}, just outside the {{ summary.window }}-day window{% endif %}. It is the largest account not yet in the queue.</p>
+  {% endif %}
+</section>
+
+<section id="accounts">
+  <h2>All accounts</h2>
+  <p class="lede">Urgent flagged accounts first, then other flagged accounts, then silent churn, then the rest. Within each group, lowest health score first. A red bar marks the queue.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th>Account</th><th>Health</th><th class="n">Renews in</th><th>Signal</th><th>Why</th><th>Next action</th>
+    </tr></thead>
+    <tbody>
+    {% for r in table %}
+      <tr{% if r.queued %} class="queued"{% endif %}>
+        <td><strong>{{ r.name }}</strong><div class="sub">{{ r.context }}</div></td>
+        <td style="white-space:nowrap"><span class="pill {{ r.tier }}">{{ r.tier | capitalize }}</span> <span class="num">{{ r.score }}</span></td>
+        <td class="n">{{ r.days }} days</td>
+        <td>{% if r.flags %}{% for f in r.flags %}<span class="tag">{{ f }}</span>{% endfor %}{% else %}<span class="none">None</span>{% endif %}</td>
+        <td>{{ r.why }}</td>
+        <td>{{ r.action }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="value">
+  <h2>Value audit: modelled capacity, not cash</h2>
+  <p class="lede">What faster pull request cycle time could be worth if it freed real engineering time, shown as a low to high range. The low case is the headline. The high case is upside, not a plan.</p>
+  <div class="kpis" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="kpi"><div class="v">{{ summary.value_low_only }}</div><div class="l">low-case capacity value a year, {{ summary.n_measurable }} accounts with a measurable gain</div></div>
+    <div class="kpi"><div class="v">{{ summary.measured_licence }}</div><div class="l">licence cost for those same {{ summary.n_measurable }} accounts</div></div>
+    <div class="kpi"><div class="v">{{ summary.roi_low_portfolio }}</div><div class="l">low-case return on that licence, before any realisation haircut</div></div>
+  </div>
+  <p class="note">Range for the same accounts: {{ summary.value_low }} to {{ summary.value_high }} a year. The other {{ summary.n_accounts - summary.n_measurable }} accounts show no cycle-time gain above the noise threshold, so they count as zero value, not as a small positive number.{% if concentration %} One account, {{ concentration.name }}, makes up {{ concentration.share }} of the base-case total, so the portfolio figure leans on it.{% endif %}</p>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th>Account</th><th class="n">PR cycle time</th><th class="n">Capacity, FTE-equivalent</th>
+      <th class="n">Capacity value a year</th><th class="n">Licence</th><th class="n">ROI, low to high</th>
+    </tr></thead>
+    <tbody>
+    {% for v in value_rows %}
+      <tr>
+        <td><strong>{{ v.name }}</strong>{% if v.expansion %}<div class="sub">Expansion signal: +{{ v.expansion }} licence</div>{% endif %}</td>
+        {% if v.measurable %}
+        <td class="n">{{ v.cycle_change }}</td>
+        <td class="n">{{ v.fte }}</td>
+        <td class="n">{{ v.value }}<div class="sub">base {{ v.value_base }}</div></td>
+        <td class="n">{{ v.licence }}</td>
+        <td class="n">{{ v.roi }}<div class="sub">base {{ v.roi_base }}</div>{% if v.upper_bound %}<div class="warn">Above {{ method.roi_sanity }}x: read as an upper bound</div>{% endif %}</td>
+        {% else %}
+        <td class="n">{{ v.cycle_change }}</td>
+        <td class="n none" colspan="2">No measurable gain</td>
+        <td class="n">{{ v.licence }}</td>
+        <td class="n none">n/a</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Expansion signals across {{ summary.n_expansion }} accounts add up to {{ summary.expansion_arr }} of extra annual licence. That is a pipeline hypothesis, not a forecast.</p>
+
+  <h2 style="font-size:1.05rem">Talk tracks for the accounts that matter</h2>
+  <p class="note">One short script per account with a value story or an open intervention. Open one to read it.</p>
+  {% for t in talk_tracks %}
+  <details>
+    <summary>{{ t.name }}{% if t.queued %} <span class="tag">in the action queue</span>{% endif %}</summary>
+    <p>{{ t.text }}</p>
+  </details>
+  {% endfor %}
+</section>
+
+<section id="cannot">
+  <h2>What this report cannot prove</h2>
+  <div class="cannot">
+    <ul>
+      <li><strong>PR cycle time is elapsed time, not labour.</strong> A shorter cycle can come from less waiting or faster review. It does not mean the same fraction fewer hours of engineering work. The model converts it to hours with a stated factor ({{ method.hours_factor }}) and a cap ({{ method.max_hours }} hours per user per week).</li>
+      <li><strong>FTE-equivalent is capacity, not saving.</strong> Freed time only turns into money if it produces more output, avoids a hire or cuts spend. Nothing here shows that. Read the euro figures as an upper limit on value, not as cash.</li>
+      <li><strong>No attribution.</strong> The synthetic data has no control group. In a real account, a reorg, a tooling change or a quiet quarter could move cycle time too. Credit to the assistant needs a baseline and a haircut, and this model applies neither.</li>
+      <li><strong>Flags are signals.</strong> Each one is a prompt to check with the account team, and each action card says what to verify first. None of them is a probability of churn.</li>
+      <li><strong>The data is invented.</strong> Fifteen made-up accounts, one generator, one seed. The point of the demo is the logic and the way it is reported, not the numbers.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="method">
+  <h2>Method</h2>
+  <p class="lede">Every threshold below is read from <code>config.yaml</code> when the report is built.</p>
+  <div class="method">
+    <dl>
+      <dt>Health score, out of 100</dt>
+      <dd>Breadth {{ method.weights.breadth }}, depth {{ method.weights.depth }}, outcome {{ method.weights.outcome }}, quality {{ method.weights.quality }}, relationship {{ method.weights.relationship }}. Recent {{ method.recent_weeks }} weeks against an early {{ method.baseline_weeks }}-week baseline.</dd>
+      <dt>Tiers</dt>
+      <dd>Green at {{ method.green_min }} or above, amber at {{ method.amber_min }} or above, red below that.</dd>
+      <dt>Flag rules</dt>
+      <dd>
+        <em>Renewal at risk:</em> red tier with renewal inside {{ method.renewal_days }} days.<br>
+        <em>Competitive risk:</em> evaluating an alternative with renewal inside {{ method.renewal_days }} days.<br>
+        <em>Champion risk:</em> seat breadth down {{ method.champion_drop }} or more over {{ method.champion_weeks }} weeks, or a disengaged sponsor.<br>
+        <em>Silent churn:</em> at least {{ method.silent_breadth_min }} of seats active, but depth of use and PR cycle time both flat within {{ method.silent_flat_band }}.<br>
+        <em>Expansion signal:</em> not red, and either at least {{ method.expansion_breadth }} of seats active with cycle time falling, or green with {{ method.expansion_ratio }} or more engineers per seat.
+      </dd>
+      <dt>Action queue</dt>
+      <dd>Flagged for renewal risk, renews inside {{ method.renewal_days }} days, ranked by licence cost. Top three shown. A QBR older than {{ method.qbr_stale_days }} days counts as stale.</dd>
+    </dl>
+    <dl>
+      <dt>Value audit chain</dt>
+      <dd>Mean PR cycle time, baseline against recent window. A change under {{ method.min_change }} counts as noise and as zero. Otherwise hours saved per active engineer per week = hours cut from median PR cycle time × {{ method.hours_factor }}, capped at {{ method.max_hours }}.</dd>
+      <dt>From hours to euros</dt>
+      <dd>Weekly hours × recent active users × {{ method.weeks_per_year }} working weeks gives an FTE-equivalent. Multiply by a loaded cost of {{ method.loaded_cost }} per engineer a year.</dd>
+      <dt>Sensitivity</dt>
+      <dd>Low is {{ method.sens_low }}x and high is {{ method.sens_high }}x the base case. ROI is value divided by licence cost at each point. A base ROI above {{ method.roi_sanity }}x is marked as an upper bound.</dd>
+      <dt>Licence cost</dt>
+      <dd>Seats purchased × ${{ method.seat_price }} a month, converted at {{ method.fx }} USD to EUR. Public list price for a team seat. Enterprise pricing is quote-based, so treat it as a stand-in.</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  Synthetic data. Modelled estimate of capacity, not measured time saved. Not investment, hiring or pricing advice. Built from the CSVs in <code>data/</code> by <code>python -m src.build_report</code>.
+</footer>
+
+</main>
+</body>
+</html>
