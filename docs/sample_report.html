@@ -3,527 +3,1381 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Adoption to Renewal: account health and value audit</title>
 <style>
   :root {
-    --paper: #fafaf7;
-    --card: #ffffff;
-    --ink: #1c2430;
-    --muted: #5b6573;
-    --rule: #dcdfe3;
-    --red: #b42318;
-    --red-bg: #fdeceb;
-    --amber: #915b00;
-    --amber-bg: #fdf3dc;
-    --green: #1f6b3a;
-    --green-bg: #e6f3ea;
-    --accent: #23415f;
+    --bg: #f6f6f2; --surface: #ffffff; --surface-2: #f0f1ee; --ink: #16212e; --muted: #566170;
+    --rule: #dde0e3; --accent: #1d4f7c; --accent-soft: #e5eef6;
+    --red: #b3261e; --red-bg: #fdecea; --amber: #8a5a00; --amber-bg: #fcf1d6;
+    --green: #1c6b3c; --green-bg: #e3f2e8; --shadow: 0 1px 2px rgba(22,33,46,.06), 0 4px 16px rgba(22,33,46,.05);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f151c; --surface: #17202a; --surface-2: #1d2833; --ink: #e8edf2; --muted: #9aa7b5;
+    --rule: #2c3947; --accent: #7fb4e6; --accent-soft: #1c2f42;
+    --red: #ff8a80; --red-bg: #3a1f1d; --amber: #f5c451; --amber-bg: #3a2f12;
+    --green: #6fcf97; --green-bg: #17301f; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151c; --surface: #17202a; --surface-2: #1d2833; --ink: #e8edf2; --muted: #9aa7b5;
+      --rule: #2c3947; --accent: #7fb4e6; --accent-soft: #1c2f42;
+      --red: #ff8a80; --red-bg: #3a1f1d; --amber: #f5c451; --amber-bg: #3a2f12;
+      --green: #6fcf97; --green-bg: #17301f; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
+    }
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  .num, td.n, th.n { font-variant-numeric: tabular-nums; }
-  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
-  header.top { border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 8px; }
-  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
-  h2 { font-size: 1.25rem; margin: 48px 0 4px; letter-spacing: -0.005em; }
-  h3 { font-size: 1rem; margin: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  [hidden] { display: none !important; }
+  html:not(.js) .js-only { display: none !important; }
+  button, input { font: inherit; color: inherit; }
+  a { color: var(--accent); }
+  .num { font-variant-numeric: tabular-nums; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: var(--bg);
+          padding: 6px 12px; border-radius: 6px; z-index: 100; }
+  .skip:focus { left: 8px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 88%, transparent);
+         backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+  .bar-in { max-width: 1180px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 20px; }
+  .brand { font-weight: 750; letter-spacing: -.01em; white-space: nowrap; }
+  .brand small { font-weight: 600; color: var(--muted); margin-left: 6px; }
+  .bar nav { display: flex; gap: 2px; margin-left: auto; overflow-x: auto; }
+  .bar nav a { color: var(--muted); text-decoration: none; font-size: .88rem; font-weight: 600;
+               padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+  .bar nav a:hover { color: var(--ink); background: var(--surface-2); }
+  .bar nav a[aria-current="true"] { color: var(--accent); background: var(--accent-soft); }
+  .icon-btn { border: 1px solid var(--rule); background: var(--surface); border-radius: 8px;
+              width: 36px; height: 36px; cursor: pointer; display: grid; place-items: center; flex: none; }
+  .icon-btn:hover { background: var(--surface-2); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 0 20px 72px; }
+  section { padding-top: 56px; }
+  .eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: clamp(2rem, 4.6vw, 3.2rem); line-height: 1.08; letter-spacing: -.025em; margin: 10px 0 12px; max-width: 18ch; }
+  h2 { font-size: clamp(1.4rem, 2.4vw, 1.75rem); line-height: 1.15; letter-spacing: -.015em; margin: 4px 0 6px; }
+  h3 { font-size: 1.02rem; margin: 0; }
   p { margin: 8px 0; }
-  .sub { color: var(--muted); margin: 0; }
-  .badge {
-    display: inline-block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em;
-    text-transform: uppercase; border: 1px solid var(--ink); border-radius: 3px; padding: 1px 6px;
-    margin-right: 6px;
-  }
-  nav.jump { margin: 12px 0 0; font-size: 0.9rem; }
-  nav.jump a { color: var(--accent); margin-right: 16px; }
-  .lede { color: var(--muted); max-width: 70ch; margin: 4px 0 16px; }
+  .lede { color: var(--muted); max-width: 66ch; margin: 4px 0 20px; }
+  .badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+           border: 1px solid var(--ink); border-radius: 4px; padding: 1px 7px; margin-right: 8px; vertical-align: 2px; }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; box-shadow: var(--shadow); }
 
-  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 8px; }
-  .kpi { background: var(--card); border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px; }
-  .kpi .v { font-size: 1.6rem; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
-  .kpi .l { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  /* hero */
+  .hero { padding-top: 44px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 32px; align-items: end; }
+  .hero .sub { font-size: 1.1rem; color: var(--muted); max-width: 46ch; margin: 0 0 16px; }
+  .hero .sub strong { color: var(--ink); }
+  .steps { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  .steps a { text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--rule);
+             border-radius: 999px; padding: 6px 14px; font-size: .88rem; font-weight: 600; }
+  .steps a:hover { border-color: var(--accent); }
+  .steps b { color: var(--accent); margin-right: 6px; }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .kpi { padding: 14px 16px; }
+  .kpi .v { font-size: 1.7rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: .8rem; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+  .tierbar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 10px; background: var(--rule); }
+  .tierbar i { display: block; }
+  .tierbar .g { background: var(--green); } .tierbar .a { background: var(--amber); } .tierbar .r { background: var(--red); }
+  .tierlegend { display: flex; gap: 12px; font-size: .78rem; color: var(--muted); margin-top: 6px; }
 
-  .pill {
-    display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 0.78rem;
-    font-weight: 600; white-space: nowrap;
-  }
+  /* pills and tags */
+  .pill { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
   .pill.red { background: var(--red-bg); color: var(--red); }
   .pill.amber { background: var(--amber-bg); color: var(--amber); }
   .pill.green { background: var(--green-bg); color: var(--green); }
-  .tag { display: inline-block; font-size: 0.78rem; color: var(--muted); border: 1px solid var(--rule);
-         border-radius: 3px; padding: 0 6px; margin: 0 4px 2px 0; white-space: nowrap; }
-
-  .queue { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
-  .card { background: var(--card); border: 1px solid var(--rule); border-top: 3px solid var(--red);
-          border-radius: 4px; padding: 14px 16px; }
-  .card header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .card .rank { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
-  .card .meta { color: var(--muted); font-size: 0.85rem; margin: 2px 0 10px; }
-  .card .urg { font-weight: 650; color: var(--red); font-size: 0.85rem; }
-  dl.dec { margin: 0; font-size: 0.9rem; }
-  dl.dec dt { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
-              color: var(--muted); margin-top: 10px; }
-  dl.dec dd { margin: 1px 0 0; }
-  dl.dec ul { margin: 2px 0 0; padding-left: 18px; }
-  .next { font-size: 0.9rem; color: var(--muted); margin-top: 12px; }
-
-  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 4px; }
-  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
-       background: #f3f4f1; position: sticky; top: 0; }
-  th.n, td.n { text-align: right; white-space: nowrap; }
-  tr:last-child td { border-bottom: 0; }
-  tr.queued td:first-child { box-shadow: inset 3px 0 0 var(--red); }
-  td .sub { font-size: 0.8rem; }
-  .note { font-size: 0.85rem; color: var(--muted); margin: 8px 0; max-width: 80ch; }
-  .warn { color: var(--amber); font-weight: 600; font-size: 0.78rem; }
+  .tag { display: inline-block; font-size: .76rem; color: var(--muted); border: 1px solid var(--rule); background: var(--surface);
+         border-radius: 5px; padding: 0 7px; margin: 0 4px 3px 0; white-space: nowrap; cursor: help; }
   .none { color: var(--muted); font-style: italic; }
 
-  details { background: var(--card); border: 1px solid var(--rule); border-radius: 4px;
-            padding: 8px 12px; margin: 6px 0; }
-  summary { cursor: pointer; font-weight: 600; }
-  details p { margin: 6px 0 2px; color: #2c3644; }
+  /* radar */
+  .radar-wrap { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; align-items: start; }
+  .radar-card { padding: 12px 12px 8px; }
+  #radar { width: 100%; height: auto; display: block; overflow: visible; }
+  #radar .grid { stroke: var(--rule); stroke-width: 1; }
+  #radar .axis { fill: var(--muted); font-size: 11px; }
+  #radar .axis-title { fill: var(--muted); font-size: 11.5px; font-weight: 600; }
+  #radar .win { fill: var(--red); opacity: .06; }
+  #radar .win-line { stroke: var(--red); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .6; }
+  #radar .win-lbl { fill: var(--red); font-size: 11px; font-weight: 700; }
+  #radar .cut { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; opacity: .7; }
+  #radar .cut-lbl { fill: var(--muted); font-size: 10.5px; }
+  .pt { cursor: pointer; outline: none; }
+  .pt circle { fill-opacity: .72; stroke-width: 1.5; transition: transform .15s ease, fill-opacity .15s ease; transform-box: fill-box; transform-origin: center; }
+  .pt.red circle { fill: var(--red); stroke: var(--red); }
+  .pt.amber circle { fill: var(--amber); stroke: var(--amber); }
+  .pt.green circle { fill: var(--green); stroke: var(--green); }
+  .pt.q circle { stroke: var(--ink); stroke-width: 2.5; fill-opacity: .85; }
+  .pt:hover circle, .pt:focus-visible circle, .pt.hl circle { transform: scale(1.14); fill-opacity: 1; }
+  .pt.sel circle { stroke: var(--accent); stroke-width: 3.5; fill-opacity: 1; }
+  .pt text { fill: var(--ink); font-size: 11.5px; font-weight: 650; pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .78rem; color: var(--muted); padding: 4px 8px 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .legend .ring { background: none; border: 2.5px solid var(--ink); }
+  .selcard { padding: 18px; position: sticky; top: 76px; }
+  .selcard h3 { font-size: 1.15rem; }
+  .selcard .meta { color: var(--muted); font-size: .85rem; margin: 2px 0 10px; }
+  .selcard dl { margin: 10px 0 0; font-size: .9rem; }
+  .selcard dt { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 10px; }
+  .selcard dd { margin: 2px 0 0; }
+  .hint { color: var(--muted); font-size: .84rem; }
 
-  .cannot { background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--amber);
-            border-radius: 4px; padding: 4px 18px 12px; }
-  .cannot li { margin: 8px 0; }
-  .method { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  .method dl { margin: 0; font-size: 0.9rem; }
-  .method dt { font-weight: 650; margin-top: 8px; }
-  .method dd { margin: 0; color: #2c3644; }
-  footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--rule);
-           color: var(--muted); font-size: 0.82rem; }
+  /* buttons */
+  .btn { border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; padding: 6px 12px;
+         font-size: .85rem; font-weight: 600; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .btn.small { padding: 3px 9px; font-size: .78rem; }
 
-  @media (max-width: 860px) {
-    .kpis { grid-template-columns: repeat(2, 1fr); }
-    .queue, .method { grid-template-columns: 1fr; }
+  /* queue */
+  .queue { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .qcard { padding: 16px 18px; border-top: 4px solid var(--red); transition: transform .15s ease, box-shadow .15s ease; }
+  .qcard:hover { transform: translateY(-2px); }
+  .qcard header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .rank { font-size: .78rem; font-weight: 700; color: var(--muted); }
+  .urg { font-weight: 700; color: var(--red); font-size: .82rem; }
+  .qcard .meta { color: var(--muted); font-size: .85rem; margin: 2px 0 10px; }
+  dl.dec { margin: 8px 0 0; font-size: .9rem; }
+  dl.dec dt { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 10px; }
+  dl.dec dd { margin: 1px 0 0; }
+  dl.dec ul { margin: 3px 0 0; padding-left: 18px; }
+  .qcard footer { margin-top: 12px; display: flex; gap: 8px; }
+  .next { font-size: .9rem; color: var(--muted); margin-top: 14px; }
+
+  /* accounts table */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .search { flex: 1 1 220px; max-width: 320px; position: relative; }
+  .search input { width: 100%; border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; padding: 7px 34px 7px 12px; }
+  .search kbd { position: absolute; right: 8px; top: 6px; font-size: .72rem; color: var(--muted); border: 1px solid var(--rule); border-radius: 4px; padding: 0 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--rule); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: .84rem; font-weight: 600; cursor: pointer; color: var(--muted); }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .chip em { font-style: normal; opacity: .75; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--surface-2); font-weight: 700; white-space: nowrap; }
+  th.n, td.n { text-align: right; white-space: nowrap; }
+  th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  th button:hover { color: var(--ink); }
+  th button:focus-visible { outline: 2px solid var(--accent); }
+  th .arr { opacity: .35; font-size: .8em; }
+  th[aria-sort="ascending"] .arr, th[aria-sort="descending"] .arr { opacity: 1; color: var(--accent); }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: var(--surface-2); }
+  tr.row.q td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+  tr.row.flash td { animation: flash 1.4s ease; }
+  @keyframes flash { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
+  .row-toggle { all: unset; cursor: pointer; font-weight: 700; display: inline-flex; gap: 8px; align-items: flex-start; }
+  .row-toggle:focus-visible { outline: 2px solid var(--accent); border-radius: 3px; }
+  .row-toggle .chev { transition: transform .15s ease; color: var(--muted); margin-top: 1px; }
+  tr.row.open .chev { transform: rotate(90deg); }
+  .sub { color: var(--muted); font-size: .8rem; font-weight: 400; display: block; }
+  tr.detail td { background: var(--surface-2); padding: 18px 20px 22px; }
+  .dgrid { display: grid; grid-template-columns: 1fr 1.2fr 1.3fr; gap: 24px; }
+  .dgrid h4 { margin: 0 0 8px; font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .parts { display: grid; gap: 7px; }
+  .part { display: grid; grid-template-columns: 84px 1fr 54px; gap: 8px; align-items: center; font-size: .82rem; }
+  .part .track { height: 8px; background: var(--rule); border-radius: 99px; overflow: hidden; }
+  .part .fill { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .part .fill.low { background: var(--red); } .part .fill.mid { background: var(--amber); }
+  .spark { width: 100%; height: auto; display: block; overflow: visible; }
+  .spark .band { fill: var(--accent); opacity: .08; }
+  .spark .area { fill: var(--accent); opacity: .1; }
+  .spark .line { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+  .spark .dot { fill: var(--accent); }
+  .spark .lbl { fill: var(--muted); font-size: 9.5px; }
+  .spark .lbl.end { text-anchor: end; }
+  .chartcap { font-size: .78rem; color: var(--muted); margin: 2px 0 12px; }
+  .dfacts { margin: 0; padding-left: 18px; font-size: .88rem; }
+  .dline { font-size: .88rem; margin: 6px 0; }
+  .dline b { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: block; }
+  .talk { font-size: .88rem; border-left: 3px solid var(--accent); padding-left: 10px; margin: 10px 0; color: var(--ink); }
+  .empty { padding: 28px; text-align: center; color: var(--muted); }
+
+  /* lab */
+  .lab { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+  .controls { padding: 18px; position: sticky; top: 76px; }
+  .controls fieldset { border: 0; padding: 0; margin: 0 0 16px; }
+  .controls legend, .controls label.t { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 6px; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .seg label { text-align: center; padding: 6px 0; cursor: pointer; font-size: .86rem; font-weight: 600; color: var(--muted); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg input:checked + span { color: var(--bg); }
+  .seg label:has(input:checked) { background: var(--accent); color: var(--bg); }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ctl { margin: 14px 0; }
+  .ctl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .ctl output { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 6px 0 0; }
+  .ctl .help { font-size: .76rem; color: var(--muted); margin: 0; line-height: 1.35; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .labout { display: grid; gap: 16px; }
+  .verdict { padding: 16px 18px; font-size: 1.02rem; }
+  .verdict strong { font-variant-numeric: tabular-nums; }
+  .kpi3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .roi-chart { padding: 16px 18px 12px; }
+  .roi-chart h3 { margin-bottom: 2px; }
+  .rrow { display: grid; grid-template-columns: 138px 1fr 90px; gap: 10px; align-items: center; padding: 5px 0; font-size: .86rem; }
+  .rrow .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .rtrack { position: relative; height: 22px; }
+  .rbar { position: absolute; top: 5px; height: 12px; border-radius: 99px; }
+  .rbar.ok { background: var(--green); } .rbar.mid { background: var(--amber); } .rbar.bad { background: var(--red); }
+  .rbar { opacity: .85; }
+  .rbase { position: absolute; top: 2px; width: 3px; height: 18px; border-radius: 2px; background: var(--ink); transform: translateX(-1px); }
+  .rsel { position: absolute; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); border: 3px solid var(--ink); transform: translateX(-8px); }
+  .rline { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--ink); opacity: .55; }
+  .rline.s { border-left: 2px dashed var(--amber); }
+  .rval { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .raxis { display: grid; grid-template-columns: 138px 1fr 90px; gap: 10px; font-size: .72rem; color: var(--muted); }
+  .raxis div:nth-child(2) { position: relative; height: 16px; }
+  .raxis span { position: absolute; transform: translateX(-50%); }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .76rem; color: var(--muted); margin-top: 8px; }
+  .chart-legend i { display: inline-block; width: 14px; height: 8px; border-radius: 4px; margin-right: 5px; vertical-align: 0; }
+  .note { font-size: .84rem; color: var(--muted); margin: 8px 0; max-width: 80ch; }
+  .warn { color: var(--amber); font-weight: 700; font-size: .76rem; display: block; }
+  td .sub.rng { white-space: nowrap; }
+  .noscript-note { display: none; }
+
+  /* prose sections */
+  .cannot { padding: 6px 22px 14px; border-left: 4px solid var(--amber); }
+  .cannot li { margin: 10px 0; }
+  .method { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .method dl { margin: 0; font-size: .92rem; }
+  .method dt { font-weight: 700; margin-top: 12px; }
+  .method dd { margin: 2px 0 0; color: var(--muted); }
+  .method em { color: var(--ink); }
+  footer.end { margin-top: 56px; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--muted); font-size: .84rem; }
+  code { font-size: .88em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+  #tip { position: fixed; z-index: 80; pointer-events: none; background: var(--ink); color: var(--bg); font-size: .8rem;
+         padding: 6px 10px; border-radius: 8px; max-width: 280px; box-shadow: var(--shadow); }
+
+  @media (max-width: 960px) {
+    .hero, .radar-wrap, .lab { grid-template-columns: 1fr; }
+    .selcard, .controls { position: static; }
+    .queue { grid-template-columns: 1fr; }
+    .dgrid, .method { grid-template-columns: 1fr; }
+    .bar nav { display: none; }
+    .kpi3 { grid-template-columns: 1fr; }
+    .rrow, .raxis { grid-template-columns: 96px 1fr 70px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; animation: none !important; }
   }
   @media print {
-    body { background: #fff; }
-    main { padding: 0; }
-    .card, .kpi, details, .scroll { break-inside: avoid; }
-    details { display: block; }
-    th { position: static; }
+    body { background: #fff; color: #000; }
+    .bar, .toolbar, .controls, .selcard, .btn, .steps, #tip { display: none !important; }
+    tr.detail { display: table-row !important; }
+    .card { box-shadow: none; break-inside: avoid; }
+    section { padding-top: 24px; }
   }
 </style>
 </head>
 <body>
-<main>
+<a class="skip" href="#main">Skip to content</a>
 
-<header class="top">
-  <h1>Adoption to Renewal</h1>
-  <p class="sub"><span class="badge">Synthetic data</span>Account health, renewal risk and value audit for AI coding-assistant rollouts. 15 invented accounts, as of 2026-12-15.</p>
-  <nav class="jump" aria-label="Sections">
-    <a href="#act">Where to act first</a>
-    <a href="#accounts">All accounts</a>
-    <a href="#value">Value audit</a>
-    <a href="#cannot">What this cannot prove</a>
-    <a href="#method">Method</a>
-  </nav>
-</header>
+<div class="bar">
+  <div class="bar-in">
+    <div class="brand">Adoption to Renewal<small>synthetic demo</small></div>
+    <nav aria-label="Sections">
+      <a href="#radar-sec" data-spy="radar-sec">Radar</a>
+      <a href="#act" data-spy="act">Action queue</a>
+      <a href="#accounts" data-spy="accounts">Accounts</a>
+      <a href="#lab" data-spy="lab">Value lab</a>
+      <a href="#cannot" data-spy="cannot">Limits</a>
+      <a href="#method" data-spy="method">Method</a>
+    </nav>
+    <button class="icon-btn" id="theme" type="button" aria-label="Switch between light and dark theme" title="Light or dark">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</div>
+
+<main id="main">
+
+<div class="hero">
+  <div>
+    <p class="eyebrow"><span class="badge">Synthetic data</span>As of 2026-12-15</p>
+    <h1>3 accounts renew inside 120 days with a risk flag.</h1>
+    <p class="sub"><strong>€480k</strong> of annual licence is in the action queue, and the first renewal is in <strong>31 days</strong>. Below: where to act, how sure the model is, and what a skeptical CFO can break.</p>
+    <div class="steps">
+      <a href="#radar-sec"><b>1</b>Spot the risk</a>
+      <a href="#act"><b>2</b>Decide</a>
+      <a href="#lab"><b>3</b>Stress-test the value</a>
+    </div>
+  </div>
+  <div>
+    <div class="kpi-grid">
+      <div class="card kpi"><div class="v">3 of 15</div><div class="l">accounts flagged with a renewal inside 120 days</div></div>
+      <div class="card kpi"><div class="v">€2.1M</div><div class="l">annual licence across the portfolio</div></div>
+      <div class="card kpi"><div class="v">7 of 15</div><div class="l">accounts show a measurable gain. 7 of them clear break-even in the low case</div></div>
+      <div class="card kpi"><div class="v">61%</div><div class="l">of purchased seats active, weighted by seats</div></div>
+    </div>
+    <div class="card kpi" style="margin-top:12px">
+      <div class="l" style="margin:0 0 2px">Portfolio health</div>
+      <div class="tierbar" role="img" aria-label="7 green, 4 amber, 4 red">
+        <i class="g" style="width:46.666666666666664%"></i>
+        <i class="a" style="width:26.666666666666668%"></i>
+        <i class="r" style="width:26.666666666666668%"></i>
+      </div>
+      <div class="tierlegend"><span>7 green</span><span>4 amber</span><span>4 red</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="radar-sec">
+  <p class="eyebrow">1 · Spot the risk</p>
+  <h2>The renewal radar</h2>
+  <p class="lede">Every account by health and time to renewal. Left of the red line, a renewal is close. Lower is sicker. Bubble size is licence value. Hover, tab or click a bubble to read it.</p>
+  <div class="radar-wrap">
+    <div class="card radar-card">
+      <svg id="radar" viewBox="0 0 760 430" role="group" aria-label="Scatter chart of health score against days to renewal for 15 accounts">
+        <rect class="win" x="58" y="40" width="301.3" height="336"/>
+        <line class="grid" x1="58" x2="736" y1="376.0" y2="376.0"/>
+        <text class="axis" x="50" y="380.0" text-anchor="end">0</text>
+        <line class="grid" x1="58" x2="736" y1="292.0" y2="292.0"/>
+        <text class="axis" x="50" y="296.0" text-anchor="end">25</text>
+        <line class="grid" x1="58" x2="736" y1="208.0" y2="208.0"/>
+        <text class="axis" x="50" y="212.0" text-anchor="end">50</text>
+        <line class="grid" x1="58" x2="736" y1="124.0" y2="124.0"/>
+        <text class="axis" x="50" y="128.0" text-anchor="end">75</text>
+        <line class="grid" x1="58" x2="736" y1="40.0" y2="40.0"/>
+        <text class="axis" x="50" y="44.0" text-anchor="end">100</text>
+        <line class="grid" x1="58.0" x2="58.0" y1="40" y2="376"/>
+        <text class="axis" x="58.0" y="394" text-anchor="middle">0</text>
+        <line class="grid" x1="133.3" x2="133.3" y1="40" y2="376"/>
+        <text class="axis" x="133.3" y="394" text-anchor="middle">30</text>
+        <line class="grid" x1="208.7" x2="208.7" y1="40" y2="376"/>
+        <text class="axis" x="208.7" y="394" text-anchor="middle">60</text>
+        <line class="grid" x1="284.0" x2="284.0" y1="40" y2="376"/>
+        <text class="axis" x="284.0" y="394" text-anchor="middle">90</text>
+        <line class="grid" x1="359.3" x2="359.3" y1="40" y2="376"/>
+        <text class="axis" x="359.3" y="394" text-anchor="middle">120</text>
+        <line class="grid" x1="434.7" x2="434.7" y1="40" y2="376"/>
+        <text class="axis" x="434.7" y="394" text-anchor="middle">150</text>
+        <line class="grid" x1="510.0" x2="510.0" y1="40" y2="376"/>
+        <text class="axis" x="510.0" y="394" text-anchor="middle">180</text>
+        <line class="grid" x1="585.3" x2="585.3" y1="40" y2="376"/>
+        <text class="axis" x="585.3" y="394" text-anchor="middle">210</text>
+        <line class="grid" x1="660.7" x2="660.7" y1="40" y2="376"/>
+        <text class="axis" x="660.7" y="394" text-anchor="middle">240</text>
+        <line class="grid" x1="736.0" x2="736.0" y1="40" y2="376"/>
+        <text class="axis" x="736.0" y="394" text-anchor="middle">270</text>
+        <line class="cut" x1="58" x2="736" y1="140.8" y2="140.8"/>
+        <text class="cut-lbl" x="732" y="135.8" text-anchor="end">Green from 70</text>
+        <line class="cut" x1="58" x2="736" y1="208.0" y2="208.0"/>
+        <text class="cut-lbl" x="732" y="203.0" text-anchor="end">Amber from 50</text>
+        <line class="win-line" x1="359.3" x2="359.3" y1="40" y2="376"/>
+        <text class="win-lbl" x="353.3" y="368" text-anchor="end">Renewal window: 120 days</text>
+        <text class="axis-title" x="397.0" y="422" text-anchor="middle">Days to renewal</text>
+        <text class="axis-title" transform="translate(14 208.0) rotate(-90)" text-anchor="middle">Health score</text>
+        <g class="pt red" data-id="A10" data-tip="Brightfen Telecom: Red 44, renews in 134 days, €364k licence, champion risk" tabindex="0" role="button" aria-label="Brightfen Telecom: Red 44, renews in 134 days, €364k licence, champion risk">
+          <circle cx="394.5" cy="227.0" r="24.0"/>
+        </g>
+        <g class="pt green" data-id="A04" data-tip="Tesselby Bank: Green 100, renews in 116 days, €298k licence, expansion signal" tabindex="0" role="button" aria-label="Tesselby Bank: Green 100, renews in 116 days, €298k licence, expansion signal">
+          <circle cx="349.3" cy="40.0" r="22.3"/>
+        </g>
+        <g class="pt red" data-id="A11" data-tip="Ashwyn Pharma: Red 39, renews in 168 days, €215k licence, champion risk" tabindex="0" role="button" aria-label="Ashwyn Pharma: Red 39, renews in 168 days, €215k licence, champion risk">
+          <circle cx="479.9" cy="243.8" r="19.8"/>
+        </g>
+        <g class="pt red q" data-id="A03" data-tip="Larkmere Energy: Red 23, renews in 76 days, €199k licence, champion risk, renewal at risk" tabindex="0" role="button" aria-label="Larkmere Energy: Red 23, renews in 76 days, €199k licence, champion risk, renewal at risk">
+          <circle cx="248.8" cy="297.5" r="19.3"/>
+<text x="248.8" y="271.2" text-anchor="middle">Larkmere Energy</text>        </g>
+        <g class="pt green" data-id="A07" data-tip="Morrowen Insurance: Green 99, renews in 141 days, €172k licence, expansion signal" tabindex="0" role="button" aria-label="Morrowen Insurance: Green 99, renews in 141 days, €172k licence, expansion signal">
+          <circle cx="412.1" cy="43.8" r="18.4"/>
+        </g>
+        <g class="pt green q" data-id="A02" data-tip="Orvane Health: Green 71, renews in 57 days, €166k licence, competitive risk" tabindex="0" role="button" aria-label="Orvane Health: Green 71, renews in 57 days, €166k licence, competitive risk">
+          <circle cx="201.1" cy="137.6" r="18.1"/>
+<text x="201.1" y="170.7" text-anchor="middle">Orvane Health</text>        </g>
+        <g class="pt amber" data-id="A13" data-tip="Nyberra Logistics: Amber 54, renews in 182 days, €132k licence" tabindex="0" role="button" aria-label="Nyberra Logistics: Amber 54, renews in 182 days, €132k licence">
+          <circle cx="515.0" cy="195.8" r="16.9"/>
+        </g>
+        <g class="pt red" data-id="A14" data-tip="Pellora Software: Red 25, renews in 161 days, €126k licence, champion risk" tabindex="0" role="button" aria-label="Pellora Software: Red 25, renews in 161 days, €126k licence, champion risk">
+          <circle cx="462.3" cy="292.7" r="16.6"/>
+        </g>
+        <g class="pt green q" data-id="A01" data-tip="Kestrava Freight: Green 70, renews in 31 days, €116k licence, competitive risk" tabindex="0" role="button" aria-label="Kestrava Freight: Green 70, renews in 31 days, €116k licence, competitive risk">
+          <circle cx="135.8" cy="139.3" r="16.2"/>
+<text x="135.8" y="116.1" text-anchor="middle">Kestrava Freight</text>        </g>
+        <g class="pt green" data-id="A05" data-tip="Vardon Mobility: Green 93, renews in 266 days, €93k licence" tabindex="0" role="button" aria-label="Vardon Mobility: Green 93, renews in 266 days, €93k licence">
+          <circle cx="726.0" cy="62.2" r="15.1"/>
+        </g>
+        <g class="pt amber" data-id="A12" data-tip="Corvella Media: Amber 56, renews in 154 days, €83k licence" tabindex="0" role="button" aria-label="Corvella Media: Amber 56, renews in 154 days, €83k licence">
+          <circle cx="444.7" cy="188.2" r="14.6"/>
+        </g>
+        <g class="pt amber" data-id="A08" data-tip="Selkari Games: Amber 55, renews in 126 days, €60k licence, silent churn" tabindex="0" role="button" aria-label="Selkari Games: Amber 55, renews in 126 days, €60k licence, silent churn">
+          <circle cx="374.4" cy="190.0" r="13.3"/>
+        </g>
+        <g class="pt green" data-id="A06" data-tip="Quillith Retail: Green 93, renews in 266 days, €40k licence, expansion signal" tabindex="0" role="button" aria-label="Quillith Retail: Green 93, renews in 266 days, €40k licence, expansion signal">
+          <circle cx="726.0" cy="63.2" r="11.9"/>
+        </g>
+        <g class="pt amber" data-id="A09" data-tip="Haldvik Maritime: Amber 61, renews in 148 days, €36k licence, silent churn" tabindex="0" role="button" aria-label="Haldvik Maritime: Amber 61, renews in 148 days, €36k licence, silent churn">
+          <circle cx="429.6" cy="172.2" r="11.7"/>
+        </g>
+        <g class="pt green" data-id="A15" data-tip="Elsund Automotive: Green 100, renews in 128 days, €17k licence, expansion signal" tabindex="0" role="button" aria-label="Elsund Automotive: Green 100, renews in 128 days, €17k licence, expansion signal">
+          <circle cx="379.4" cy="40.0" r="9.8"/>
+        </g>
+      </svg>
+      <div class="legend">
+        <span><i style="background:var(--green)"></i>Green</span>
+        <span><i style="background:var(--amber)"></i>Amber</span>
+        <span><i style="background:var(--red)"></i>Red</span>
+        <span><i class="ring"></i>In the action queue</span>
+        <span>Bubble size: licence value</span>
+      </div>
+    </div>
+    <aside class="card selcard" id="selcard" aria-live="polite">
+      <p class="hint">Select a bubble to read the account here.</p>
+    </aside>
+  </div>
+</section>
 
 <section id="act">
-  <div class="kpis">
-    <div class="kpi"><div class="v">3 of 15</div><div class="l">accounts with a renewal risk flag and a renewal inside 120 days</div></div>
-    <div class="kpi"><div class="v">€480k</div><div class="l">annual licence value in the three-account action queue</div></div>
-    <div class="kpi"><div class="v">7 of 15</div><div class="l">accounts show a measurable gain. 7 of them clear break-even in the low case</div></div>
-    <div class="kpi"><div class="v">61%</div><div class="l">of purchased seats active in the recent window, weighted by seats</div></div>
-  </div>
-  <p class="note">Health: 7 green, 4 amber, 4 red. Total annual licence across the portfolio: €2.1M.</p>
-
+  <p class="eyebrow">2 · Decide</p>
   <h2>Where to act first</h2>
   <p class="lede">Flagged accounts that renew inside 120 days, ranked by licence value at stake. Each card runs signal, action, what to verify first, and what done looks like. Flags are hypotheses to check, not predictions of churn.</p>
   <div class="queue">
-    <article class="card">
-      <header>
-        <span class="rank">#1</span>
-        <span class="urg">Act within two weeks</span>
-      </header>
+    <article class="card qcard" data-id="A03">
+      <header><span class="rank">#1</span><span class="urg">Act within two weeks</span></header>
       <h3>Larkmere Energy</h3>
       <p class="meta">Energy, UK, 950 engineers</p>
-      <p style="margin:0 0 4px">
+      <p style="margin:0 0 6px">
         <span class="pill red">Red 23</span>
-        <span class="num"> renews in 76 days</span>
-        <span class="num"> · €199k licence</span>
+        <span class="num"> renews in 76 days · €199k licence</span>
       </p>
-      <p style="margin:0"><span class="tag">Champion risk</span><span class="tag">Renewal at risk</span></p>
+      <p style="margin:0"><span class="tag" title="Seat breadth fell sharply, or the executive sponsor is not engaged.">Champion risk</span><span class="tag" title="Red tier with a renewal inside the window.">Renewal at risk</span></p>
       <dl class="dec">
         <dt>Signal</dt><dd>health score 23 (red) with renewal in 76 days</dd>
         <dt>Action</dt><dd>Escalate to the account lead and AE this week; agree a save plan with dated milestones.</dd>
         <dt>Verify first</dt>
-        <dd>Confirm with the account lead that the usage drop is not a reorg or a reporting artefact.
-          <ul><li>No QBR for 140 days</li><li>Sponsor not engaged</li><li>No measurable PR cycle-time gain yet, so no value case</li><li>42% of purchased seats active</li></ul>
-        </dd>
+        <dd>Confirm with the account lead that the usage drop is not a reorg or a reporting artefact.<ul><li>No QBR for 140 days</li><li>Sponsor not engaged</li><li>No measurable PR cycle-time gain yet, so no value case</li><li>42% of purchased seats active</li></ul></dd>
         <dt>Done when</dt><dd>A save plan with dated milestones, agreed with the sponsor, before the renewal date.</dd>
       </dl>
+      <footer>
+        <button class="btn small js-only" type="button" data-open="A03">See the trend</button>
+        <button class="btn small js-only" type="button" data-copy="Larkmere Energy (Energy, UK): Red 23, renews in 76 days, licence €199k
+Signal: health score 23 (red) with renewal in 76 days
+Action: Escalate to the account lead and AE this week; agree a save plan with dated milestones.
+Verify first: Confirm with the account lead that the usage drop is not a reorg or a reporting artefact.
+Done when: A save plan with dated milestones, agreed with the sponsor, before the renewal date.
+Facts: No QBR for 140 days; Sponsor not engaged; No measurable PR cycle-time gain yet, so no value case; 42% of purchased seats active">Copy brief</button>
+      </footer>
     </article>
-    <article class="card">
-      <header>
-        <span class="rank">#2</span>
-        <span class="urg">Act within two weeks</span>
-      </header>
+    <article class="card qcard" data-id="A02">
+      <header><span class="rank">#2</span><span class="urg">Act within two weeks</span></header>
       <h3>Orvane Health</h3>
       <p class="meta">Healthcare, DACH, 680 engineers</p>
-      <p style="margin:0 0 4px">
+      <p style="margin:0 0 6px">
         <span class="pill green">Green 71</span>
-        <span class="num"> renews in 57 days</span>
-        <span class="num"> · €166k licence</span>
+        <span class="num"> renews in 57 days · €166k licence</span>
       </p>
-      <p style="margin:0"><span class="tag">Competitive risk</span></p>
+      <p style="margin:0"><span class="tag" title="Evaluating an alternative with a renewal inside the window.">Competitive risk</span></p>
       <dl class="dec">
         <dt>Signal</dt><dd>evaluating an alternative with renewal in 57 days</dd>
         <dt>Action</dt><dd>Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.</dd>
         <dt>Verify first</dt>
-        <dd>Confirm which workflow the alternative is being tested on, and who sponsors the test.
-          <ul><li>64% of purchased seats active</li></ul>
-        </dd>
+        <dd>Confirm which workflow the alternative is being tested on, and who sponsors the test.<ul><li>64% of purchased seats active</li></ul></dd>
         <dt>Done when</dt><dd>A value review held with the economic buyer, with a head-to-head on their top workflow.</dd>
       </dl>
+      <footer>
+        <button class="btn small js-only" type="button" data-open="A02">See the trend</button>
+        <button class="btn small js-only" type="button" data-copy="Orvane Health (Healthcare, DACH): Green 71, renews in 57 days, licence €166k
+Signal: evaluating an alternative with renewal in 57 days
+Action: Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.
+Verify first: Confirm which workflow the alternative is being tested on, and who sponsors the test.
+Done when: A value review held with the economic buyer, with a head-to-head on their top workflow.
+Facts: 64% of purchased seats active">Copy brief</button>
+      </footer>
     </article>
-    <article class="card">
-      <header>
-        <span class="rank">#3</span>
-        <span class="urg">Act this week</span>
-      </header>
+    <article class="card qcard" data-id="A01">
+      <header><span class="rank">#3</span><span class="urg">Act this week</span></header>
       <h3>Kestrava Freight</h3>
       <p class="meta">Logistics, Nordics, 420 engineers</p>
-      <p style="margin:0 0 4px">
+      <p style="margin:0 0 6px">
         <span class="pill green">Green 70</span>
-        <span class="num"> renews in 31 days</span>
-        <span class="num"> · €116k licence</span>
+        <span class="num"> renews in 31 days · €116k licence</span>
       </p>
-      <p style="margin:0"><span class="tag">Competitive risk</span></p>
+      <p style="margin:0"><span class="tag" title="Evaluating an alternative with a renewal inside the window.">Competitive risk</span></p>
       <dl class="dec">
         <dt>Signal</dt><dd>evaluating an alternative with renewal in 31 days</dd>
         <dt>Action</dt><dd>Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.</dd>
         <dt>Verify first</dt>
-        <dd>Confirm which workflow the alternative is being tested on, and who sponsors the test.
-          <ul><li>63% of purchased seats active</li></ul>
-        </dd>
+        <dd>Confirm which workflow the alternative is being tested on, and who sponsors the test.<ul><li>63% of purchased seats active</li></ul></dd>
         <dt>Done when</dt><dd>A value review held with the economic buyer, with a head-to-head on their top workflow.</dd>
       </dl>
+      <footer>
+        <button class="btn small js-only" type="button" data-open="A01">See the trend</button>
+        <button class="btn small js-only" type="button" data-copy="Kestrava Freight (Logistics, Nordics): Green 70, renews in 31 days, licence €116k
+Signal: evaluating an alternative with renewal in 31 days
+Action: Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.
+Verify first: Confirm which workflow the alternative is being tested on, and who sponsors the test.
+Done when: A value review held with the economic buyer, with a head-to-head on their top workflow.
+Facts: 63% of purchased seats active">Copy brief</button>
+      </footer>
     </article>
   </div>
-  <p class="next">Next in line: <strong>Brightfen Telecom</strong>, €364k licence, champion risk, renews in 134 days, just outside the 120-day window. It is the largest account not yet in the queue.</p>
+  <p class="next">Next in line: <strong>Brightfen Telecom</strong>, €364k licence, champion risk, renews in 134 days, just outside the 120-day window. It is the largest flagged account not yet in the queue.</p>
 </section>
 
 <section id="accounts">
+  <p class="eyebrow">Explore</p>
   <h2>All accounts</h2>
-  <p class="lede">Urgent flagged accounts first, then other flagged accounts, then silent churn, then the rest. Within each group, lowest health score first. A red bar marks the queue.</p>
-  <div class="scroll">
-  <table>
+  <p class="lede">Filter, search, sort, and open any row for the score breakdown, the 26-week trend and the account brief.</p>
+  <div class="toolbar js-only">
+    <div class="search"><input id="q" type="search" placeholder="Search name, industry, region, flag" aria-label="Search accounts"><kbd aria-hidden="true">/</kbd></div>
+    <div class="chips" role="group" aria-label="Filter accounts" id="chips">
+      <button class="chip" type="button" data-g="all" aria-pressed="true">All<em>15</em></button>
+      <button class="chip" type="button" data-g="queue" aria-pressed="false">Action queue<em>3</em></button>
+      <button class="chip" type="button" data-g="risk" aria-pressed="false">Renewal risk<em>6</em></button>
+      <button class="chip" type="button" data-g="silent" aria-pressed="false">Silent churn<em>2</em></button>
+      <button class="chip" type="button" data-g="expansion" aria-pressed="false">Expansion<em>4</em></button>
+      <button class="chip" type="button" data-g="steady" aria-pressed="false">No flag<em>3</em></button>
+    </div>
+    <button class="btn small" id="expand-all" type="button">Expand all</button>
+    <button class="btn small" id="reset-sort" type="button" hidden>Reset order</button>
+  </div>
+  <p class="note" id="order-note">Default order: urgent flagged accounts first, then other flagged accounts, then silent churn, then the rest. Lowest score first inside each group.</p>
+  <div class="card scroll">
+  <table id="acct-table">
     <thead><tr>
-      <th>Account</th><th>Health</th><th class="n">Renews in</th><th>Signal</th><th>Why</th><th>Next action</th>
+      <th aria-sort="none"><button type="button" data-sort="name">Account <span class="arr">↕</span></button></th>
+      <th aria-sort="none"><button type="button" data-sort="score">Health <span class="arr">↕</span></button></th>
+      <th class="n" aria-sort="none"><button type="button" data-sort="days">Renews in <span class="arr">↕</span></button></th>
+      <th>Signal</th><th>Why</th><th>Next action</th>
     </tr></thead>
     <tbody>
-      <tr class="queued">
-        <td><strong>Larkmere Energy</strong><div class="sub">Energy, UK</div></td>
+      <tr class="row q" data-id="A03" data-i="0" data-name="larkmere energy" data-score="23" data-days="76" data-groups="queue risk" data-search="larkmere energy energy, uk champion risk renewal at risk red">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A03"><span class="chev" aria-hidden="true">▸</span><span>Larkmere Energy<span class="sub">Energy, UK</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill red">Red</span> <span class="num">23</span></td>
         <td class="n">76 days</td>
-        <td><span class="tag">Champion risk</span><span class="tag">Renewal at risk</span></td>
-        <td>health score 23 (red) with renewal in 76 days</td>
-        <td>Escalate to the account lead and AE this week; agree a save plan with dated milestones.</td>
+        <td><span class="tag" title="Seat breadth fell sharply, or the executive sponsor is not engaged.">Champion risk</span><span class="tag" title="Red tier with a renewal inside the window.">Renewal at risk</span></td>
+        <td data-c="why">health score 23 (red) with renewal in 76 days</td>
+        <td data-c="action">Escalate to the account lead and AE this week; agree a save plan with dated milestones.</td>
       </tr>
-      <tr class="queued">
-        <td><strong>Kestrava Freight</strong><div class="sub">Logistics, Nordics</div></td>
+      <tr class="detail" id="d-A03" data-for="A03" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill mid" style="width:50%"></span></span><span class="num">12.5/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill mid" style="width:40%"></span></span><span class="num">8.0/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill low" style="width:1%"></span></span><span class="num">0.2/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill low" style="width:0%"></span></span><span class="num">0.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill low" style="width:13%"></span></span><span class="num">2.7/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">950 engineers, 600 seats, sponsor not engaged. Renewal 2027-03-01. Licence €199k a year. PR cycle time 15% longer.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 70% to 38%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,16.4 13.3,17.8 22.6,11.7 31.8,16.1 41.1,14.1 50.4,14.1 59.7,16.6 69.0,11.5 78.2,15.2 87.5,13.3 96.8,21.6 106.1,20.1 115.4,21.9 124.6,23.5 133.9,28.5 143.2,24.9 152.5,32.4 161.8,31.6 171.0,32.5 180.3,32.5 189.6,36.4 198.9,38.5 208.2,38.1 217.4,41.6 226.7,42.0 236.0,46.5 236.0,50"/><polyline class="line" points="4.0,16.4 13.3,17.8 22.6,11.7 31.8,16.1 41.1,14.1 50.4,14.1 59.7,16.6 69.0,11.5 78.2,15.2 87.5,13.3 96.8,21.6 106.1,20.1 115.4,21.9 124.6,23.5 133.9,28.5 143.2,24.9 152.5,32.4 161.8,31.6 171.0,32.5 180.3,32.5 189.6,36.4 198.9,38.5 208.2,38.1 217.4,41.6 226.7,42.0 236.0,46.5"/><circle class="dot" cx="236.0" cy="46.5" r="3"/><text class="lbl" x="4.0" y="62">70%</text><text class="lbl end" x="236.0" y="62">38%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 45h to 53h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,38.0 13.3,44.7 22.6,45.1 31.8,41.9 41.1,42.7 50.4,43.2 59.7,46.5 69.0,37.5 78.2,36.0 87.5,35.7 96.8,37.9 106.1,35.2 115.4,28.3 124.6,39.1 133.9,35.0 143.2,32.7 152.5,24.8 161.8,21.1 171.0,24.8 180.3,17.8 189.6,26.7 198.9,27.9 208.2,29.2 217.4,15.4 226.7,24.9 236.0,11.5 236.0,50"/><polyline class="line" points="4.0,38.0 13.3,44.7 22.6,45.1 31.8,41.9 41.1,42.7 50.4,43.2 59.7,46.5 69.0,37.5 78.2,36.0 87.5,35.7 96.8,37.9 106.1,35.2 115.4,28.3 124.6,39.1 133.9,35.0 143.2,32.7 152.5,24.8 161.8,21.1 171.0,24.8 180.3,17.8 189.6,26.7 198.9,27.9 208.2,29.2 217.4,15.4 226.7,24.9 236.0,11.5"/><circle class="dot" cx="236.0" cy="11.5" r="3"/><text class="lbl" x="4.0" y="62">45h</text><text class="lbl end" x="236.0" y="62">53h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Confirm with the account lead that the usage drop is not a reorg or a reporting artefact.</div>
+<div class="dline"><b>Done when</b>A save plan with dated milestones, agreed with the sponsor, before the renewal date.</div>              <ul class="dfacts"><li>No QBR for 140 days</li><li>Sponsor not engaged</li><li>No measurable PR cycle-time gain yet, so no value case</li><li>42% of purchased seats active</li></ul>
+<p class="talk">There is no measurable delivery gain yet: PR cycle time changed +15% while 42% of seats are active. Lead the renewal with a recovery plan and a 60-day target, not an ROI case.</p>              <button class="btn small js-only" type="button" data-copy="Larkmere Energy (Energy, UK): Red 23, renews in 76 days, licence €199k
+Signal: health score 23 (red) with renewal in 76 days
+Action: Escalate to the account lead and AE this week; agree a save plan with dated milestones.
+Verify first: Confirm with the account lead that the usage drop is not a reorg or a reporting artefact.
+Done when: A save plan with dated milestones, agreed with the sponsor, before the renewal date.
+Facts: No QBR for 140 days; Sponsor not engaged; No measurable PR cycle-time gain yet, so no value case; 42% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row q" data-id="A01" data-i="1" data-name="kestrava freight" data-score="70" data-days="31" data-groups="queue risk" data-search="kestrava freight logistics, nordics competitive risk green">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A01"><span class="chev" aria-hidden="true">▸</span><span>Kestrava Freight<span class="sub">Logistics, Nordics</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">70</span></td>
         <td class="n">31 days</td>
-        <td><span class="tag">Competitive risk</span></td>
-        <td>evaluating an alternative with renewal in 31 days</td>
-        <td>Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.</td>
+        <td><span class="tag" title="Evaluating an alternative with a renewal inside the window.">Competitive risk</span></td>
+        <td data-c="why">evaluating an alternative with renewal in 31 days</td>
+        <td data-c="action">Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.</td>
       </tr>
-      <tr class="queued">
-        <td><strong>Orvane Health</strong><div class="sub">Healthcare, DACH</div></td>
+      <tr class="detail" id="d-A01" data-for="A01" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill" style="width:74%"></span></span><span class="num">18.5/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill mid" style="width:58%"></span></span><span class="num">11.5/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill mid" style="width:59%"></span></span><span class="num">14.8/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill" style="width:76%"></span></span><span class="num">7.6/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:90%"></span></span><span class="num">18.0/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">420 engineers, 350 seats, sponsor engaged. Renewal 2027-01-15. Licence €116k a year. PR cycle time 9% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 61% to 61%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,36.0 13.3,25.5 22.6,45.3 31.8,46.5 41.1,37.2 50.4,43.0 59.7,40.7 69.0,31.3 78.2,39.5 87.5,44.2 96.8,26.7 106.1,39.5 115.4,18.5 124.6,29.0 133.9,20.8 143.2,18.5 152.5,17.3 161.8,23.2 171.0,37.2 180.3,27.8 189.6,19.7 198.9,27.8 208.2,11.5 217.4,24.3 226.7,37.2 236.0,36.0 236.0,50"/><polyline class="line" points="4.0,36.0 13.3,25.5 22.6,45.3 31.8,46.5 41.1,37.2 50.4,43.0 59.7,40.7 69.0,31.3 78.2,39.5 87.5,44.2 96.8,26.7 106.1,39.5 115.4,18.5 124.6,29.0 133.9,20.8 143.2,18.5 152.5,17.3 161.8,23.2 171.0,37.2 180.3,27.8 189.6,19.7 198.9,27.8 208.2,11.5 217.4,24.3 226.7,37.2 236.0,36.0"/><circle class="dot" cx="236.0" cy="36.0" r="3"/><text class="lbl" x="4.0" y="62">61%</text><text class="lbl end" x="236.0" y="62">61%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 37h to 33h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,11.5 13.3,29.7 22.6,18.1 31.8,25.9 41.1,18.3 50.4,19.4 59.7,32.3 69.0,21.6 78.2,36.9 87.5,34.8 96.8,30.4 106.1,27.2 115.4,30.0 124.6,21.1 133.9,21.3 143.2,21.5 152.5,26.3 161.8,24.0 171.0,32.9 180.3,34.0 189.6,36.1 198.9,34.2 208.2,41.3 217.4,43.9 226.7,46.5 236.0,35.6 236.0,50"/><polyline class="line" points="4.0,11.5 13.3,29.7 22.6,18.1 31.8,25.9 41.1,18.3 50.4,19.4 59.7,32.3 69.0,21.6 78.2,36.9 87.5,34.8 96.8,30.4 106.1,27.2 115.4,30.0 124.6,21.1 133.9,21.3 143.2,21.5 152.5,26.3 161.8,24.0 171.0,32.9 180.3,34.0 189.6,36.1 198.9,34.2 208.2,41.3 217.4,43.9 226.7,46.5 236.0,35.6"/><circle class="dot" cx="236.0" cy="35.6" r="3"/><text class="lbl" x="4.0" y="62">37h</text><text class="lbl end" x="236.0" y="62">33h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Confirm which workflow the alternative is being tested on, and who sponsors the test.</div>
+<div class="dline"><b>Done when</b>A value review held with the economic buyer, with a head-to-head on their top workflow.</div>              <ul class="dfacts"><li>63% of purchased seats active</li></ul>
+<p class="talk">The gains are real but modest: PR cycle time is 9% shorter, worth an estimated €268k a year against €116k in licence cost. Before renewal, show where deeper use would grow that number.</p>              <button class="btn small js-only" type="button" data-copy="Kestrava Freight (Logistics, Nordics): Green 70, renews in 31 days, licence €116k
+Signal: evaluating an alternative with renewal in 31 days
+Action: Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.
+Verify first: Confirm which workflow the alternative is being tested on, and who sponsors the test.
+Done when: A value review held with the economic buyer, with a head-to-head on their top workflow.
+Facts: 63% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row q" data-id="A02" data-i="2" data-name="orvane health" data-score="71" data-days="57" data-groups="queue risk" data-search="orvane health healthcare, dach competitive risk green">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A02"><span class="chev" aria-hidden="true">▸</span><span>Orvane Health<span class="sub">Healthcare, DACH</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">71</span></td>
         <td class="n">57 days</td>
-        <td><span class="tag">Competitive risk</span></td>
-        <td>evaluating an alternative with renewal in 57 days</td>
-        <td>Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.</td>
+        <td><span class="tag" title="Evaluating an alternative with a renewal inside the window.">Competitive risk</span></td>
+        <td data-c="why">evaluating an alternative with renewal in 57 days</td>
+        <td data-c="action">Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.</td>
       </tr>
-      <tr>
-        <td><strong>Pellora Software</strong><div class="sub">Software, DACH</div></td>
+      <tr class="detail" id="d-A02" data-for="A02" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill" style="width:75%"></span></span><span class="num">18.9/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill mid" style="width:58%"></span></span><span class="num">11.5/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill mid" style="width:58%"></span></span><span class="num">14.6/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill" style="width:80%"></span></span><span class="num">8.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:90%"></span></span><span class="num">18.0/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">680 engineers, 500 seats, sponsor engaged. Renewal 2027-02-10. Licence €166k a year. PR cycle time 8% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 59% to 68%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,41.7 13.3,32.1 22.6,40.3 31.8,28.7 41.1,35.5 50.4,36.2 59.7,46.5 69.0,44.4 78.2,23.2 87.5,30.7 96.8,34.8 106.1,45.8 115.4,40.3 124.6,17.7 133.9,28.7 143.2,28.7 152.5,31.4 161.8,19.0 171.0,30.7 180.3,31.4 189.6,24.5 198.9,30.7 208.2,31.4 217.4,24.5 226.7,25.9 236.0,11.5 236.0,50"/><polyline class="line" points="4.0,41.7 13.3,32.1 22.6,40.3 31.8,28.7 41.1,35.5 50.4,36.2 59.7,46.5 69.0,44.4 78.2,23.2 87.5,30.7 96.8,34.8 106.1,45.8 115.4,40.3 124.6,17.7 133.9,28.7 143.2,28.7 152.5,31.4 161.8,19.0 171.0,30.7 180.3,31.4 189.6,24.5 198.9,30.7 208.2,31.4 217.4,24.5 226.7,25.9 236.0,11.5"/><circle class="dot" cx="236.0" cy="11.5" r="3"/><text class="lbl" x="4.0" y="62">59%</text><text class="lbl end" x="236.0" y="62">68%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 41h to 35h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,11.5 13.3,18.4 22.6,17.9 31.8,17.3 41.1,12.5 50.4,24.9 59.7,18.1 69.0,27.9 78.2,21.3 87.5,14.5 96.8,35.3 106.1,33.6 115.4,24.9 124.6,25.8 133.9,25.9 143.2,38.2 152.5,32.1 161.8,34.0 171.0,41.7 180.3,39.9 189.6,31.9 198.9,33.7 208.2,33.8 217.4,34.6 226.7,31.8 236.0,46.5 236.0,50"/><polyline class="line" points="4.0,11.5 13.3,18.4 22.6,17.9 31.8,17.3 41.1,12.5 50.4,24.9 59.7,18.1 69.0,27.9 78.2,21.3 87.5,14.5 96.8,35.3 106.1,33.6 115.4,24.9 124.6,25.8 133.9,25.9 143.2,38.2 152.5,32.1 161.8,34.0 171.0,41.7 180.3,39.9 189.6,31.9 198.9,33.7 208.2,33.8 217.4,34.6 226.7,31.8 236.0,46.5"/><circle class="dot" cx="236.0" cy="46.5" r="3"/><text class="lbl" x="4.0" y="62">41h</text><text class="lbl end" x="236.0" y="62">35h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Confirm which workflow the alternative is being tested on, and who sponsors the test.</div>
+<div class="dline"><b>Done when</b>A value review held with the economic buyer, with a head-to-head on their top workflow.</div>              <ul class="dfacts"><li>64% of purchased seats active</li></ul>
+<p class="talk">The gains are real but modest: PR cycle time is 8% shorter, worth an estimated €422k a year against €166k in licence cost. Before renewal, show where deeper use would grow that number.</p>              <button class="btn small js-only" type="button" data-copy="Orvane Health (Healthcare, DACH): Green 71, renews in 57 days, licence €166k
+Signal: evaluating an alternative with renewal in 57 days
+Action: Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.
+Verify first: Confirm which workflow the alternative is being tested on, and who sponsors the test.
+Done when: A value review held with the economic buyer, with a head-to-head on their top workflow.
+Facts: 64% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A14" data-i="3" data-name="pellora software" data-score="25" data-days="161" data-groups="risk" data-search="pellora software software, dach champion risk red">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A14"><span class="chev" aria-hidden="true">▸</span><span>Pellora Software<span class="sub">Software, DACH</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill red">Red</span> <span class="num">25</span></td>
         <td class="n">161 days</td>
-        <td><span class="tag">Champion risk</span></td>
-        <td>active-seat share dropped 21% vs lookback window; executive sponsor disengaged</td>
-        <td>Identify and brief a new champion; book an executive sponsor reset within two weeks.</td>
+        <td><span class="tag" title="Seat breadth fell sharply, or the executive sponsor is not engaged.">Champion risk</span></td>
+        <td data-c="why">active-seat share dropped 21% vs lookback window; executive sponsor disengaged</td>
+        <td data-c="action">Identify and brief a new champion; book an executive sponsor reset within two weeks.</td>
       </tr>
-      <tr>
-        <td><strong>Ashwyn Pharma</strong><div class="sub">Pharmaceuticals, Benelux</div></td>
+      <tr class="detail" id="d-A14" data-for="A14" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill mid" style="width:50%"></span></span><span class="num">12.5/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill mid" style="width:39%"></span></span><span class="num">7.9/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill low" style="width:7%"></span></span><span class="num">1.8/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill low" style="width:0%"></span></span><span class="num">0.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill low" style="width:13%"></span></span><span class="num">2.7/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">480 engineers, 380 seats, sponsor not engaged. Renewal 2027-05-25. Licence €126k a year. PR cycle time 12% longer.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 70% to 38%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,17.9 13.3,17.5 22.6,17.9 31.8,17.9 41.1,18.9 50.4,14.6 59.7,13.4 69.0,15.3 78.2,15.1 87.5,11.5 96.8,20.3 106.1,21.5 115.4,20.5 124.6,25.5 133.9,25.8 143.2,31.7 152.5,30.1 161.8,30.3 171.0,32.9 180.3,36.0 189.6,37.5 198.9,37.5 208.2,38.9 217.4,41.5 226.7,43.4 236.0,46.5 236.0,50"/><polyline class="line" points="4.0,17.9 13.3,17.5 22.6,17.9 31.8,17.9 41.1,18.9 50.4,14.6 59.7,13.4 69.0,15.3 78.2,15.1 87.5,11.5 96.8,20.3 106.1,21.5 115.4,20.5 124.6,25.5 133.9,25.8 143.2,31.7 152.5,30.1 161.8,30.3 171.0,32.9 180.3,36.0 189.6,37.5 198.9,37.5 208.2,38.9 217.4,41.5 226.7,43.4 236.0,46.5"/><circle class="dot" cx="236.0" cy="46.5" r="3"/><text class="lbl" x="4.0" y="62">70%</text><text class="lbl end" x="236.0" y="62">38%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 39h to 46h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,44.7 13.3,42.3 22.6,46.5 31.8,34.6 41.1,43.6 50.4,41.3 59.7,36.9 69.0,40.4 78.2,33.5 87.5,34.8 96.8,34.1 106.1,41.1 115.4,33.6 124.6,21.0 133.9,27.3 143.2,34.2 152.5,25.3 161.8,29.0 171.0,28.1 180.3,19.3 189.6,27.2 198.9,12.1 208.2,21.0 217.4,28.0 226.7,11.5 236.0,13.6 236.0,50"/><polyline class="line" points="4.0,44.7 13.3,42.3 22.6,46.5 31.8,34.6 41.1,43.6 50.4,41.3 59.7,36.9 69.0,40.4 78.2,33.5 87.5,34.8 96.8,34.1 106.1,41.1 115.4,33.6 124.6,21.0 133.9,27.3 143.2,34.2 152.5,25.3 161.8,29.0 171.0,28.1 180.3,19.3 189.6,27.2 198.9,12.1 208.2,21.0 217.4,28.0 226.7,11.5 236.0,13.6"/><circle class="dot" cx="236.0" cy="13.6" r="3"/><text class="lbl" x="4.0" y="62">39h</text><text class="lbl end" x="236.0" y="62">46h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Confirm whether the sponsor left, moved or only went quiet.</div>
+<div class="dline"><b>Done when</b>A named, engaged sponsor and a QBR on the calendar.</div>              <ul class="dfacts"><li>No QBR for 140 days</li><li>Sponsor not engaged</li><li>No measurable PR cycle-time gain yet, so no value case</li><li>42% of purchased seats active</li></ul>
+<p class="talk">There is no measurable delivery gain yet: PR cycle time changed +12% while 42% of seats are active. Lead the renewal with a recovery plan and a 60-day target, not an ROI case.</p>              <button class="btn small js-only" type="button" data-copy="Pellora Software (Software, DACH): Red 25, renews in 161 days, licence €126k
+Signal: active-seat share dropped 21% vs lookback window; executive sponsor disengaged
+Action: Identify and brief a new champion; book an executive sponsor reset within two weeks.
+Verify first: Confirm whether the sponsor left, moved or only went quiet.
+Done when: A named, engaged sponsor and a QBR on the calendar.
+Facts: No QBR for 140 days; Sponsor not engaged; No measurable PR cycle-time gain yet, so no value case; 42% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A11" data-i="4" data-name="ashwyn pharma" data-score="39" data-days="168" data-groups="risk" data-search="ashwyn pharma pharmaceuticals, benelux champion risk red">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A11"><span class="chev" aria-hidden="true">▸</span><span>Ashwyn Pharma<span class="sub">Pharmaceuticals, Benelux</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill red">Red</span> <span class="num">39</span></td>
         <td class="n">168 days</td>
-        <td><span class="tag">Champion risk</span></td>
-        <td>active-seat share dropped 23% vs lookback window; executive sponsor disengaged</td>
-        <td>Identify and brief a new champion; book an executive sponsor reset within two weeks.</td>
+        <td><span class="tag" title="Seat breadth fell sharply, or the executive sponsor is not engaged.">Champion risk</span></td>
+        <td data-c="why">active-seat share dropped 23% vs lookback window; executive sponsor disengaged</td>
+        <td data-c="action">Identify and brief a new champion; book an executive sponsor reset within two weeks.</td>
       </tr>
-      <tr>
-        <td><strong>Brightfen Telecom</strong><div class="sub">Telecom, DACH</div></td>
+      <tr class="detail" id="d-A11" data-for="A11" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill mid" style="width:57%"></span></span><span class="num">14.3/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill low" style="width:32%"></span></span><span class="num">6.5/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill mid" style="width:47%"></span></span><span class="num">11.8/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill mid" style="width:47%"></span></span><span class="num">4.7/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill low" style="width:10%"></span></span><span class="num">2.0/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">890 engineers, 650 seats, sponsor not engaged. Renewal 2027-06-01. Licence €215k a year. PR cycle time 4% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 63% to 44%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,26.8 13.3,26.3 22.6,22.6 31.8,17.5 41.1,17.9 50.4,21.8 59.7,21.0 69.0,15.0 78.2,19.8 87.5,21.7 96.8,17.7 106.1,18.2 115.4,14.4 124.6,11.5 133.9,19.6 143.2,21.0 152.5,23.1 161.8,23.3 171.0,28.7 180.3,29.5 189.6,30.0 198.9,34.7 208.2,35.2 217.4,43.5 226.7,40.8 236.0,46.5 236.0,50"/><polyline class="line" points="4.0,26.8 13.3,26.3 22.6,22.6 31.8,17.5 41.1,17.9 50.4,21.8 59.7,21.0 69.0,15.0 78.2,19.8 87.5,21.7 96.8,17.7 106.1,18.2 115.4,14.4 124.6,11.5 133.9,19.6 143.2,21.0 152.5,23.1 161.8,23.3 171.0,28.7 180.3,29.5 189.6,30.0 198.9,34.7 208.2,35.2 217.4,43.5 226.7,40.8 236.0,46.5"/><circle class="dot" cx="236.0" cy="46.5" r="3"/><text class="lbl" x="4.0" y="62">63%</text><text class="lbl end" x="236.0" y="62">44%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 51h to 48h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,16.3 13.3,21.4 22.6,32.7 31.8,31.7 41.1,33.3 50.4,34.6 59.7,17.4 69.0,34.7 78.2,11.5 87.5,16.7 96.8,21.4 106.1,38.3 115.4,38.0 124.6,21.1 133.9,25.9 143.2,22.3 152.5,19.9 161.8,41.2 171.0,39.8 180.3,36.9 189.6,25.9 198.9,38.4 208.2,22.0 217.4,44.9 226.7,46.5 236.0,31.9 236.0,50"/><polyline class="line" points="4.0,16.3 13.3,21.4 22.6,32.7 31.8,31.7 41.1,33.3 50.4,34.6 59.7,17.4 69.0,34.7 78.2,11.5 87.5,16.7 96.8,21.4 106.1,38.3 115.4,38.0 124.6,21.1 133.9,25.9 143.2,22.3 152.5,19.9 161.8,41.2 171.0,39.8 180.3,36.9 189.6,25.9 198.9,38.4 208.2,22.0 217.4,44.9 226.7,46.5 236.0,31.9"/><circle class="dot" cx="236.0" cy="31.9" r="3"/><text class="lbl" x="4.0" y="62">51h</text><text class="lbl end" x="236.0" y="62">48h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Confirm whether the sponsor left, moved or only went quiet.</div>
+<div class="dline"><b>Done when</b>A named, engaged sponsor and a QBR on the calendar.</div>              <ul class="dfacts"><li>No QBR for 150 days</li><li>Sponsor not engaged</li><li>No measurable PR cycle-time gain yet, so no value case</li><li>49% of purchased seats active</li></ul>
+<p class="talk">There is no measurable delivery gain yet: PR cycle time changed -4% while 49% of seats are active. Lead the renewal with a recovery plan and a 60-day target, not an ROI case.</p>              <button class="btn small js-only" type="button" data-copy="Ashwyn Pharma (Pharmaceuticals, Benelux): Red 39, renews in 168 days, licence €215k
+Signal: active-seat share dropped 23% vs lookback window; executive sponsor disengaged
+Action: Identify and brief a new champion; book an executive sponsor reset within two weeks.
+Verify first: Confirm whether the sponsor left, moved or only went quiet.
+Done when: A named, engaged sponsor and a QBR on the calendar.
+Facts: No QBR for 150 days; Sponsor not engaged; No measurable PR cycle-time gain yet, so no value case; 49% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A10" data-i="5" data-name="brightfen telecom" data-score="44" data-days="134" data-groups="risk" data-search="brightfen telecom telecom, dach champion risk red">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A10"><span class="chev" aria-hidden="true">▸</span><span>Brightfen Telecom<span class="sub">Telecom, DACH</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill red">Red</span> <span class="num">44</span></td>
         <td class="n">134 days</td>
-        <td><span class="tag">Champion risk</span></td>
-        <td>active-seat share dropped 24% vs lookback window; executive sponsor disengaged</td>
-        <td>Identify and brief a new champion; book an executive sponsor reset within two weeks.</td>
+        <td><span class="tag" title="Seat breadth fell sharply, or the executive sponsor is not engaged.">Champion risk</span></td>
+        <td data-c="why">active-seat share dropped 24% vs lookback window; executive sponsor disengaged</td>
+        <td data-c="action">Identify and brief a new champion; book an executive sponsor reset within two weeks.</td>
       </tr>
-      <tr>
-        <td><strong>Selkari Games</strong><div class="sub">Gaming, Nordics</div></td>
+      <tr class="detail" id="d-A10" data-for="A10" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill mid" style="width:58%"></span></span><span class="num">14.5/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill low" style="width:32%"></span></span><span class="num">6.5/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill mid" style="width:49%"></span></span><span class="num">12.3/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill" style="width:91%"></span></span><span class="num">9.1/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill low" style="width:10%"></span></span><span class="num">2.0/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">1,600 engineers, 1,100 seats, sponsor not engaged. Renewal 2027-04-28. Licence €364k a year. PR cycle time 5% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 64% to 46%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,27.3 13.3,24.3 22.6,21.8 31.8,26.4 41.1,27.1 50.4,19.6 59.7,17.9 69.0,21.2 78.2,22.0 87.5,21.6 96.8,17.6 106.1,17.4 115.4,11.5 124.6,15.8 133.9,22.1 143.2,22.8 152.5,20.9 161.8,26.0 171.0,27.4 180.3,33.0 189.6,36.3 198.9,34.1 208.2,38.2 217.4,42.6 226.7,45.5 236.0,46.5 236.0,50"/><polyline class="line" points="4.0,27.3 13.3,24.3 22.6,21.8 31.8,26.4 41.1,27.1 50.4,19.6 59.7,17.9 69.0,21.2 78.2,22.0 87.5,21.6 96.8,17.6 106.1,17.4 115.4,11.5 124.6,15.8 133.9,22.1 143.2,22.8 152.5,20.9 161.8,26.0 171.0,27.4 180.3,33.0 189.6,36.3 198.9,34.1 208.2,38.2 217.4,42.6 226.7,45.5 236.0,46.5"/><circle class="dot" cx="236.0" cy="46.5" r="3"/><text class="lbl" x="4.0" y="62">64%</text><text class="lbl end" x="236.0" y="62">46%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 47h to 44h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,22.3 13.3,34.8 22.6,11.5 31.8,30.7 41.1,32.6 50.4,13.6 59.7,39.7 69.0,31.3 78.2,21.5 87.5,25.4 96.8,36.3 106.1,38.8 115.4,29.7 124.6,29.2 133.9,28.9 143.2,32.9 152.5,20.4 161.8,34.1 171.0,31.0 180.3,33.0 189.6,22.8 198.9,36.9 208.2,36.5 217.4,46.5 226.7,27.5 236.0,42.8 236.0,50"/><polyline class="line" points="4.0,22.3 13.3,34.8 22.6,11.5 31.8,30.7 41.1,32.6 50.4,13.6 59.7,39.7 69.0,31.3 78.2,21.5 87.5,25.4 96.8,36.3 106.1,38.8 115.4,29.7 124.6,29.2 133.9,28.9 143.2,32.9 152.5,20.4 161.8,34.1 171.0,31.0 180.3,33.0 189.6,22.8 198.9,36.9 208.2,36.5 217.4,46.5 226.7,27.5 236.0,42.8"/><circle class="dot" cx="236.0" cy="42.8" r="3"/><text class="lbl" x="4.0" y="62">47h</text><text class="lbl end" x="236.0" y="62">44h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Confirm whether the sponsor left, moved or only went quiet.</div>
+<div class="dline"><b>Done when</b>A named, engaged sponsor and a QBR on the calendar.</div>              <ul class="dfacts"><li>No QBR for 150 days</li><li>Sponsor not engaged</li><li>No measurable PR cycle-time gain yet, so no value case</li><li>49% of purchased seats active</li></ul>
+<p class="talk">There is no measurable delivery gain yet: PR cycle time changed -5% while 49% of seats are active. Lead the renewal with a recovery plan and a 60-day target, not an ROI case.</p>              <button class="btn small js-only" type="button" data-copy="Brightfen Telecom (Telecom, DACH): Red 44, renews in 134 days, licence €364k
+Signal: active-seat share dropped 24% vs lookback window; executive sponsor disengaged
+Action: Identify and brief a new champion; book an executive sponsor reset within two weeks.
+Verify first: Confirm whether the sponsor left, moved or only went quiet.
+Done when: A named, engaged sponsor and a QBR on the calendar.
+Facts: No QBR for 150 days; Sponsor not engaged; No measurable PR cycle-time gain yet, so no value case; 49% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A08" data-i="6" data-name="selkari games" data-score="55" data-days="126" data-groups="silent" data-search="selkari games gaming, nordics silent churn amber">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A08"><span class="chev" aria-hidden="true">▸</span><span>Selkari Games<span class="sub">Gaming, Nordics</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill amber">Amber</span> <span class="num">55</span></td>
         <td class="n">126 days</td>
-        <td><span class="tag">Silent churn</span></td>
-        <td>70% of seats active, but sessions per user flat (+3%) and PR cycle time flat (+3%)</td>
-        <td>Run a workflow audit with three teams to find where use stops at autocomplete; launch enablement on one agent workflow.</td>
+        <td><span class="tag" title="Seats look busy, but depth of use and PR cycle time are flat.">Silent churn</span></td>
+        <td data-c="why">70% of seats active, but sessions per user flat (+3%) and PR cycle time flat (+3%)</td>
+        <td data-c="action">Run a workflow audit with three teams to find where use stops at autocomplete; launch enablement on one agent workflow.</td>
       </tr>
-      <tr>
-        <td><strong>Haldvik Maritime</strong><div class="sub">Maritime, Nordics</div></td>
+      <tr class="detail" id="d-A08" data-for="A08" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill" style="width:82%"></span></span><span class="num">20.5/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill low" style="width:21%"></span></span><span class="num">4.2/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill low" style="width:29%"></span></span><span class="num">7.3/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill mid" style="width:60%"></span></span><span class="num">6.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:87%"></span></span><span class="num">17.3/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">220 engineers, 180 seats, sponsor engaged. Renewal 2027-04-20. Licence €60k a year. PR cycle time 3% longer.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 68% to 69%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,36.2 13.3,38.3 22.6,21.8 31.8,30.0 41.1,32.1 50.4,11.5 59.7,19.7 69.0,30.0 78.2,21.8 87.5,28.0 96.8,19.7 106.1,32.1 115.4,36.2 124.6,32.1 133.9,30.0 143.2,34.1 152.5,30.0 161.8,38.3 171.0,19.7 180.3,30.0 189.6,34.1 198.9,42.4 208.2,46.5 217.4,25.9 226.7,17.7 236.0,34.1 236.0,50"/><polyline class="line" points="4.0,36.2 13.3,38.3 22.6,21.8 31.8,30.0 41.1,32.1 50.4,11.5 59.7,19.7 69.0,30.0 78.2,21.8 87.5,28.0 96.8,19.7 106.1,32.1 115.4,36.2 124.6,32.1 133.9,30.0 143.2,34.1 152.5,30.0 161.8,38.3 171.0,19.7 180.3,30.0 189.6,34.1 198.9,42.4 208.2,46.5 217.4,25.9 226.7,17.7 236.0,34.1"/><circle class="dot" cx="236.0" cy="34.1" r="3"/><text class="lbl" x="4.0" y="62">68%</text><text class="lbl end" x="236.0" y="62">69%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 37h to 40h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,44.4 13.3,46.1 22.6,28.5 31.8,23.1 41.1,30.2 50.4,11.5 59.7,26.3 69.0,20.5 78.2,24.9 87.5,20.1 96.8,22.7 106.1,34.4 115.4,34.4 124.6,19.7 133.9,12.4 143.2,45.4 152.5,13.1 161.8,24.4 171.0,36.7 180.3,27.1 189.6,15.6 198.9,35.8 208.2,15.9 217.4,13.7 226.7,46.5 236.0,18.2 236.0,50"/><polyline class="line" points="4.0,44.4 13.3,46.1 22.6,28.5 31.8,23.1 41.1,30.2 50.4,11.5 59.7,26.3 69.0,20.5 78.2,24.9 87.5,20.1 96.8,22.7 106.1,34.4 115.4,34.4 124.6,19.7 133.9,12.4 143.2,45.4 152.5,13.1 161.8,24.4 171.0,36.7 180.3,27.1 189.6,15.6 198.9,35.8 208.2,15.9 217.4,13.7 226.7,46.5 236.0,18.2"/><circle class="dot" cx="236.0" cy="18.2" r="3"/><text class="lbl" x="4.0" y="62">37h</text><text class="lbl end" x="236.0" y="62">40h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Check whether seat use shows up in delivery metrics, or only in logins.</div>
+              <ul class="dfacts"><li>No measurable PR cycle-time gain yet, so no value case</li><li>70% of purchased seats active</li></ul>
+<p class="talk">There is no measurable delivery gain yet: PR cycle time changed +3% while 70% of seats are active. Lead the renewal with a recovery plan and a 60-day target, not an ROI case.</p>              <button class="btn small js-only" type="button" data-copy="Selkari Games (Gaming, Nordics): Amber 55, renews in 126 days, licence €60k
+Signal: 70% of seats active, but sessions per user flat (+3%) and PR cycle time flat (+3%)
+Action: Run a workflow audit with three teams to find where use stops at autocomplete; launch enablement on one agent workflow.
+Verify first: Check whether seat use shows up in delivery metrics, or only in logins.
+Facts: No measurable PR cycle-time gain yet, so no value case; 70% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A09" data-i="7" data-name="haldvik maritime" data-score="61" data-days="148" data-groups="silent" data-search="haldvik maritime maritime, nordics silent churn amber">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A09"><span class="chev" aria-hidden="true">▸</span><span>Haldvik Maritime<span class="sub">Maritime, Nordics</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill amber">Amber</span> <span class="num">61</span></td>
         <td class="n">148 days</td>
-        <td><span class="tag">Silent churn</span></td>
-        <td>69% of seats active, but sessions per user flat (+3%) and PR cycle time flat (-3%)</td>
-        <td>Run a workflow audit with three teams to find where use stops at autocomplete; launch enablement on one agent workflow.</td>
+        <td><span class="tag" title="Seats look busy, but depth of use and PR cycle time are flat.">Silent churn</span></td>
+        <td data-c="why">69% of seats active, but sessions per user flat (+3%) and PR cycle time flat (-3%)</td>
+        <td data-c="action">Run a workflow audit with three teams to find where use stops at autocomplete; launch enablement on one agent workflow.</td>
       </tr>
-      <tr>
-        <td><strong>Nyberra Logistics</strong><div class="sub">Logistics, Benelux</div></td>
+      <tr class="detail" id="d-A09" data-for="A09" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill" style="width:82%"></span></span><span class="num">20.4/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill low" style="width:21%"></span></span><span class="num">4.2/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill mid" style="width:45%"></span></span><span class="num">11.3/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill" style="width:74%"></span></span><span class="num">7.4/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:87%"></span></span><span class="num">17.3/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">150 engineers, 110 seats, sponsor engaged. Renewal 2027-05-12. Licence €36k a year. PR cycle time 3% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 68% to 69%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,32.5 13.3,29.0 22.6,18.5 31.8,22.0 41.1,29.0 50.4,25.5 59.7,29.0 69.0,32.5 78.2,25.5 87.5,29.0 96.8,11.5 106.1,25.5 115.4,25.5 124.6,18.5 133.9,22.0 143.2,39.5 152.5,32.5 161.8,18.5 171.0,36.0 180.3,46.5 189.6,15.0 198.9,22.0 208.2,32.5 217.4,18.5 226.7,32.5 236.0,29.0 236.0,50"/><polyline class="line" points="4.0,32.5 13.3,29.0 22.6,18.5 31.8,22.0 41.1,29.0 50.4,25.5 59.7,29.0 69.0,32.5 78.2,25.5 87.5,29.0 96.8,11.5 106.1,25.5 115.4,25.5 124.6,18.5 133.9,22.0 143.2,39.5 152.5,32.5 161.8,18.5 171.0,36.0 180.3,46.5 189.6,15.0 198.9,22.0 208.2,32.5 217.4,18.5 226.7,32.5 236.0,29.0"/><circle class="dot" cx="236.0" cy="29.0" r="3"/><text class="lbl" x="4.0" y="62">68%</text><text class="lbl end" x="236.0" y="62">69%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 43h to 44h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,30.1 13.3,13.4 22.6,35.6 31.8,11.5 41.1,32.8 50.4,33.6 59.7,32.7 69.0,32.6 78.2,42.1 87.5,31.7 96.8,13.8 106.1,14.8 115.4,43.4 124.6,43.9 133.9,19.4 143.2,22.9 152.5,32.7 161.8,38.2 171.0,27.5 180.3,45.7 189.6,43.4 198.9,34.0 208.2,41.3 217.4,24.6 226.7,46.5 236.0,20.1 236.0,50"/><polyline class="line" points="4.0,30.1 13.3,13.4 22.6,35.6 31.8,11.5 41.1,32.8 50.4,33.6 59.7,32.7 69.0,32.6 78.2,42.1 87.5,31.7 96.8,13.8 106.1,14.8 115.4,43.4 124.6,43.9 133.9,19.4 143.2,22.9 152.5,32.7 161.8,38.2 171.0,27.5 180.3,45.7 189.6,43.4 198.9,34.0 208.2,41.3 217.4,24.6 226.7,46.5 236.0,20.1"/><circle class="dot" cx="236.0" cy="20.1" r="3"/><text class="lbl" x="4.0" y="62">43h</text><text class="lbl end" x="236.0" y="62">44h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Check whether seat use shows up in delivery metrics, or only in logins.</div>
+              <ul class="dfacts"><li>No measurable PR cycle-time gain yet, so no value case</li><li>69% of purchased seats active</li></ul>
+<p class="talk">There is no measurable delivery gain yet: PR cycle time changed -3% while 69% of seats are active. Lead the renewal with a recovery plan and a 60-day target, not an ROI case.</p>              <button class="btn small js-only" type="button" data-copy="Haldvik Maritime (Maritime, Nordics): Amber 61, renews in 148 days, licence €36k
+Signal: 69% of seats active, but sessions per user flat (+3%) and PR cycle time flat (-3%)
+Action: Run a workflow audit with three teams to find where use stops at autocomplete; launch enablement on one agent workflow.
+Verify first: Check whether seat use shows up in delivery metrics, or only in logins.
+Facts: No measurable PR cycle-time gain yet, so no value case; 69% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A13" data-i="8" data-name="nyberra logistics" data-score="54" data-days="182" data-groups="steady" data-search="nyberra logistics logistics, benelux  amber">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A13"><span class="chev" aria-hidden="true">▸</span><span>Nyberra Logistics<span class="sub">Logistics, Benelux</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill amber">Amber</span> <span class="num">54</span></td>
         <td class="n">182 days</td>
         <td><span class="none">None</span></td>
-        <td>No flag raised</td>
-        <td>Keep the regular QBR rhythm.</td>
+        <td data-c="why">No flag raised</td>
+        <td data-c="action">Keep the regular QBR rhythm.</td>
       </tr>
-      <tr>
-        <td><strong>Corvella Media</strong><div class="sub">Media, UK</div></td>
+      <tr class="detail" id="d-A13" data-for="A13" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill mid" style="width:58%"></span></span><span class="num">14.6/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill mid" style="width:41%"></span></span><span class="num">8.1/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill mid" style="width:42%"></span></span><span class="num">10.6/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill mid" style="width:50%"></span></span><span class="num">5.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:77%"></span></span><span class="num">15.3/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">520 engineers, 400 seats, sponsor engaged. Renewal 2027-06-15. Licence €132k a year. PR cycle time 2% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 52% to 48%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,19.9 13.3,28.3 22.6,18.5 31.8,11.5 41.1,33.9 50.4,25.5 59.7,33.9 69.0,19.9 78.2,21.3 87.5,25.5 96.8,25.5 106.1,46.5 115.4,42.3 124.6,38.1 133.9,33.9 143.2,25.5 152.5,11.5 161.8,12.9 171.0,18.5 180.3,22.7 189.6,28.3 198.9,32.5 208.2,14.3 217.4,28.3 226.7,40.9 236.0,43.7 236.0,50"/><polyline class="line" points="4.0,19.9 13.3,28.3 22.6,18.5 31.8,11.5 41.1,33.9 50.4,25.5 59.7,33.9 69.0,19.9 78.2,21.3 87.5,25.5 96.8,25.5 106.1,46.5 115.4,42.3 124.6,38.1 133.9,33.9 143.2,25.5 152.5,11.5 161.8,12.9 171.0,18.5 180.3,22.7 189.6,28.3 198.9,32.5 208.2,14.3 217.4,28.3 226.7,40.9 236.0,43.7"/><circle class="dot" cx="236.0" cy="43.7" r="3"/><text class="lbl" x="4.0" y="62">52%</text><text class="lbl end" x="236.0" y="62">48%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 35h to 34h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,26.3 13.3,37.1 22.6,34.4 31.8,11.5 41.1,36.5 50.4,13.3 59.7,41.7 69.0,32.5 78.2,40.3 87.5,36.7 96.8,12.2 106.1,46.5 115.4,23.3 124.6,28.8 133.9,31.7 143.2,20.9 152.5,19.2 161.8,18.3 171.0,42.6 180.3,29.2 189.6,37.2 198.9,11.6 208.2,12.1 217.4,45.2 226.7,45.3 236.0,40.3 236.0,50"/><polyline class="line" points="4.0,26.3 13.3,37.1 22.6,34.4 31.8,11.5 41.1,36.5 50.4,13.3 59.7,41.7 69.0,32.5 78.2,40.3 87.5,36.7 96.8,12.2 106.1,46.5 115.4,23.3 124.6,28.8 133.9,31.7 143.2,20.9 152.5,19.2 161.8,18.3 171.0,42.6 180.3,29.2 189.6,37.2 198.9,11.6 208.2,12.1 217.4,45.2 226.7,45.3 236.0,40.3"/><circle class="dot" cx="236.0" cy="40.3" r="3"/><text class="lbl" x="4.0" y="62">35h</text><text class="lbl end" x="236.0" y="62">34h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>No flag raised. Keep the regular QBR rhythm.</div>
+              <ul class="dfacts"><li>No QBR for 130 days</li><li>No measurable PR cycle-time gain yet, so no value case</li><li>50% of purchased seats active</li></ul>
+<p class="talk">There is no measurable delivery gain yet: PR cycle time changed -2% while 50% of seats are active. Lead the renewal with a recovery plan and a 60-day target, not an ROI case.</p>              <button class="btn small js-only" type="button" data-copy="Nyberra Logistics (Logistics, Benelux): Amber 54, renews in 182 days, licence €132k
+Signal: none
+Action: Keep the regular QBR rhythm.
+Verify first: No flag raised. Keep the regular QBR rhythm.
+Facts: No QBR for 130 days; No measurable PR cycle-time gain yet, so no value case; 50% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A12" data-i="9" data-name="corvella media" data-score="56" data-days="154" data-groups="steady" data-search="corvella media media, uk  amber">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A12"><span class="chev" aria-hidden="true">▸</span><span>Corvella Media<span class="sub">Media, UK</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill amber">Amber</span> <span class="num">56</span></td>
         <td class="n">154 days</td>
         <td><span class="none">None</span></td>
-        <td>No flag raised</td>
-        <td>Keep the regular QBR rhythm.</td>
+        <td data-c="why">No flag raised</td>
+        <td data-c="action">Keep the regular QBR rhythm.</td>
       </tr>
-      <tr>
-        <td><strong>Quillith Retail</strong><div class="sub">Retail, UK</div></td>
+      <tr class="detail" id="d-A12" data-for="A12" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill mid" style="width:59%"></span></span><span class="num">14.7/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill mid" style="width:42%"></span></span><span class="num">8.3/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill mid" style="width:42%"></span></span><span class="num">10.5/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill" style="width:70%"></span></span><span class="num">7.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:77%"></span></span><span class="num">15.3/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">340 engineers, 250 seats, sponsor engaged. Renewal 2027-05-18. Licence €83k a year. PR cycle time 2% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 52% to 51%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,18.5 13.3,27.8 22.6,25.5 31.8,37.2 41.1,39.5 50.4,32.5 59.7,18.5 69.0,32.5 78.2,46.5 87.5,18.5 96.8,25.5 106.1,46.5 115.4,27.8 124.6,23.2 133.9,20.8 143.2,13.8 152.5,34.8 161.8,11.5 171.0,18.5 180.3,30.2 189.6,32.5 198.9,30.2 208.2,27.8 217.4,25.5 226.7,39.5 236.0,20.8 236.0,50"/><polyline class="line" points="4.0,18.5 13.3,27.8 22.6,25.5 31.8,37.2 41.1,39.5 50.4,32.5 59.7,18.5 69.0,32.5 78.2,46.5 87.5,18.5 96.8,25.5 106.1,46.5 115.4,27.8 124.6,23.2 133.9,20.8 143.2,13.8 152.5,34.8 161.8,11.5 171.0,18.5 180.3,30.2 189.6,32.5 198.9,30.2 208.2,27.8 217.4,25.5 226.7,39.5 236.0,20.8"/><circle class="dot" cx="236.0" cy="20.8" r="3"/><text class="lbl" x="4.0" y="62">52%</text><text class="lbl end" x="236.0" y="62">51%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 57h to 52h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,12.7 13.3,27.9 22.6,43.2 31.8,11.5 41.1,35.4 50.4,28.1 59.7,20.3 69.0,26.5 78.2,30.7 87.5,33.3 96.8,22.8 106.1,34.0 115.4,24.0 124.6,46.5 133.9,37.7 143.2,23.1 152.5,29.7 161.8,33.6 171.0,28.3 180.3,35.4 189.6,16.9 198.9,38.0 208.2,16.3 217.4,27.7 226.7,31.8 236.0,45.4 236.0,50"/><polyline class="line" points="4.0,12.7 13.3,27.9 22.6,43.2 31.8,11.5 41.1,35.4 50.4,28.1 59.7,20.3 69.0,26.5 78.2,30.7 87.5,33.3 96.8,22.8 106.1,34.0 115.4,24.0 124.6,46.5 133.9,37.7 143.2,23.1 152.5,29.7 161.8,33.6 171.0,28.3 180.3,35.4 189.6,16.9 198.9,38.0 208.2,16.3 217.4,27.7 226.7,31.8 236.0,45.4"/><circle class="dot" cx="236.0" cy="45.4" r="3"/><text class="lbl" x="4.0" y="62">57h</text><text class="lbl end" x="236.0" y="62">52h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>No flag raised. Keep the regular QBR rhythm.</div>
+              <ul class="dfacts"><li>No QBR for 130 days</li><li>No measurable PR cycle-time gain yet, so no value case</li><li>50% of purchased seats active</li></ul>
+<p class="talk">There is no measurable delivery gain yet: PR cycle time changed -2% while 50% of seats are active. Lead the renewal with a recovery plan and a 60-day target, not an ROI case.</p>              <button class="btn small js-only" type="button" data-copy="Corvella Media (Media, UK): Amber 56, renews in 154 days, licence €83k
+Signal: none
+Action: Keep the regular QBR rhythm.
+Verify first: No flag raised. Keep the regular QBR rhythm.
+Facts: No QBR for 130 days; No measurable PR cycle-time gain yet, so no value case; 50% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A06" data-i="10" data-name="quillith retail" data-score="93" data-days="266" data-groups="expansion" data-search="quillith retail retail, uk expansion signal green">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A06"><span class="chev" aria-hidden="true">▸</span><span>Quillith Retail<span class="sub">Retail, UK</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">93</span></td>
         <td class="n">266 days</td>
-        <td><span class="tag">Expansion signal</span></td>
-        <td>71% seat adoption at green tier; 1.5x engineers to licensed seats</td>
-        <td>Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
+        <td><span class="tag" title="Strong adoption or many engineers per seat, outside the red tier.">Expansion signal</span></td>
+        <td data-c="why">71% seat adoption at green tier; 1.5x engineers to licensed seats</td>
+        <td data-c="action">Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
       </tr>
-      <tr>
-        <td><strong>Vardon Mobility</strong><div class="sub">Automotive, DACH</div></td>
+      <tr class="detail" id="d-A06" data-for="A06" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill" style="width:84%"></span></span><span class="num">21.0/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">20.0/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill" style="width:88%"></span></span><span class="num">22.1/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">10.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">20.0/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">180 engineers, 120 seats, sponsor engaged. Renewal 2027-09-07. Licence €40k a year. PR cycle time 20% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 10% to 77%"><rect class="band" x="4.0" y="8" width="49.7" height="42"/><rect class="band" x="186.3" y="8" width="49.7" height="42"/><polygon class="area" points="4.0,50 4.0,46.5 20.6,44.4 37.1,41.9 53.7,38.9 70.3,36.4 86.9,33.0 103.4,30.9 120.0,29.2 136.6,26.7 153.1,25.0 169.7,22.0 186.3,19.5 202.9,17.8 219.4,11.5 236.0,12.8 236.0,50"/><polyline class="line" points="4.0,46.5 20.6,44.4 37.1,41.9 53.7,38.9 70.3,36.4 86.9,33.0 103.4,30.9 120.0,29.2 136.6,26.7 153.1,25.0 169.7,22.0 186.3,19.5 202.9,17.8 219.4,11.5 236.0,12.8"/><circle class="dot" cx="236.0" cy="12.8" r="3"/><text class="lbl" x="4.0" y="62">10%</text><text class="lbl end" x="236.0" y="62">77%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 52h to 41h"><rect class="band" x="4.0" y="8" width="49.7" height="42"/><rect class="band" x="186.3" y="8" width="49.7" height="42"/><polygon class="area" points="4.0,50 4.0,16.1 20.6,11.5 37.1,17.1 53.7,22.8 70.3,21.6 86.9,29.9 103.4,28.2 120.0,33.0 136.6,30.7 153.1,41.1 169.7,36.3 186.3,42.1 202.9,44.4 219.4,44.0 236.0,46.5 236.0,50"/><polyline class="line" points="4.0,16.1 20.6,11.5 37.1,17.1 53.7,22.8 70.3,21.6 86.9,29.9 103.4,28.2 120.0,33.0 136.6,30.7 153.1,41.1 169.7,36.3 186.3,42.1 202.9,44.4 219.4,44.0 236.0,46.5"/><circle class="dot" cx="236.0" cy="46.5" r="3"/><text class="lbl" x="4.0" y="62">52h</text><text class="lbl end" x="236.0" y="62">41h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Confirm budget owner and seat demand before quoting.</div>
+              <ul class="dfacts"><li>71% of purchased seats active</li></ul>
+<p class="talk">86 active engineers are shipping with PR cycle time 20% shorter than at the start: an estimated 3.6 FTE of capacity, worth €364k a year (range €182k-€545k), against €40k in licence cost. The renewal is a capacity decision, not a software expense.</p>              <button class="btn small js-only" type="button" data-copy="Quillith Retail (Retail, UK): Green 93, renews in 266 days, licence €40k
+Signal: 71% seat adoption at green tier; 1.5x engineers to licensed seats
+Action: Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.
+Verify first: Confirm budget owner and seat demand before quoting.
+Facts: 71% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A05" data-i="11" data-name="vardon mobility" data-score="93" data-days="266" data-groups="steady" data-search="vardon mobility automotive, dach  green">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A05"><span class="chev" aria-hidden="true">▸</span><span>Vardon Mobility<span class="sub">Automotive, DACH</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">93</span></td>
         <td class="n">266 days</td>
         <td><span class="none">None</span></td>
-        <td>No flag raised</td>
-        <td>Keep the regular QBR rhythm.</td>
+        <td data-c="why">No flag raised</td>
+        <td data-c="action">Keep the regular QBR rhythm.</td>
       </tr>
-      <tr>
-        <td><strong>Morrowen Insurance</strong><div class="sub">Insurance, Nordics</div></td>
+      <tr class="detail" id="d-A05" data-for="A05" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill" style="width:88%"></span></span><span class="num">22.1/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">20.0/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill" style="width:85%"></span></span><span class="num">21.3/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">10.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">20.0/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">310 engineers, 280 seats, sponsor engaged. Renewal 2027-09-07. Licence €93k a year. PR cycle time 19% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 10% to 81%"><rect class="band" x="4.0" y="8" width="49.7" height="42"/><rect class="band" x="186.3" y="8" width="49.7" height="42"/><polygon class="area" points="4.0,50 4.0,46.5 20.6,44.4 37.1,41.7 53.7,39.3 70.3,36.1 86.9,33.2 103.4,31.1 120.0,28.5 136.6,25.5 153.1,24.4 169.7,20.5 186.3,18.2 202.9,14.5 219.4,13.1 236.0,11.5 236.0,50"/><polyline class="line" points="4.0,46.5 20.6,44.4 37.1,41.7 53.7,39.3 70.3,36.1 86.9,33.2 103.4,31.1 120.0,28.5 136.6,25.5 153.1,24.4 169.7,20.5 186.3,18.2 202.9,14.5 219.4,13.1 236.0,11.5"/><circle class="dot" cx="236.0" cy="11.5" r="3"/><text class="lbl" x="4.0" y="62">10%</text><text class="lbl end" x="236.0" y="62">81%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 49h to 39h"><rect class="band" x="4.0" y="8" width="49.7" height="42"/><rect class="band" x="186.3" y="8" width="49.7" height="42"/><polygon class="area" points="4.0,50 4.0,18.2 20.6,11.5 37.1,16.7 53.7,20.5 70.3,29.9 86.9,32.2 103.4,23.2 120.0,29.9 136.6,29.4 153.1,35.9 169.7,43.2 186.3,38.9 202.9,40.1 219.4,41.3 236.0,46.5 236.0,50"/><polyline class="line" points="4.0,18.2 20.6,11.5 37.1,16.7 53.7,20.5 70.3,29.9 86.9,32.2 103.4,23.2 120.0,29.9 136.6,29.4 153.1,35.9 169.7,43.2 186.3,38.9 202.9,40.1 219.4,41.3 236.0,46.5"/><circle class="dot" cx="236.0" cy="46.5" r="3"/><text class="lbl" x="4.0" y="62">49h</text><text class="lbl end" x="236.0" y="62">39h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>No flag raised. Keep the regular QBR rhythm.</div>
+              <ul class="dfacts"><li>75% of purchased seats active</li></ul>
+<p class="talk">210 active engineers are shipping with PR cycle time 19% shorter than at the start: an estimated 8.0 FTE of capacity, worth €801k a year (range €401k-€1.2M), against €93k in licence cost. The renewal is a capacity decision, not a software expense.</p>              <button class="btn small js-only" type="button" data-copy="Vardon Mobility (Automotive, DACH): Green 93, renews in 266 days, licence €93k
+Signal: none
+Action: Keep the regular QBR rhythm.
+Verify first: No flag raised. Keep the regular QBR rhythm.
+Facts: 75% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A07" data-i="12" data-name="morrowen insurance" data-score="99" data-days="141" data-groups="expansion" data-search="morrowen insurance insurance, nordics expansion signal green">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A07"><span class="chev" aria-hidden="true">▸</span><span>Morrowen Insurance<span class="sub">Insurance, Nordics</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">99</span></td>
         <td class="n">141 days</td>
-        <td><span class="tag">Expansion signal</span></td>
-        <td>88% seat adoption with improving delivery (-23% cycle time)</td>
-        <td>Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
+        <td><span class="tag" title="Strong adoption or many engineers per seat, outside the red tier.">Expansion signal</span></td>
+        <td data-c="why">88% seat adoption with improving delivery (-23% cycle time)</td>
+        <td data-c="action">Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
       </tr>
-      <tr>
-        <td><strong>Tesselby Bank</strong><div class="sub">Financial Services, Benelux</div></td>
+      <tr class="detail" id="d-A07" data-for="A07" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">25.0/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">20.0/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill" style="width:95%"></span></span><span class="num">23.9/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">10.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">20.0/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">740 engineers, 520 seats, sponsor engaged. Renewal 2027-05-05. Licence €172k a year. PR cycle time 23% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 55% to 91%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,46.5 13.3,45.6 22.6,45.4 31.8,43.0 41.1,42.4 50.4,40.4 59.7,34.5 69.0,33.4 78.2,37.4 87.5,30.6 96.8,32.1 106.1,29.3 115.4,29.8 124.6,32.8 133.9,23.4 143.2,30.9 152.5,26.1 161.8,22.4 171.0,24.3 180.3,20.2 189.6,19.6 198.9,23.9 208.2,16.7 217.4,18.7 226.7,12.2 236.0,11.5 236.0,50"/><polyline class="line" points="4.0,46.5 13.3,45.6 22.6,45.4 31.8,43.0 41.1,42.4 50.4,40.4 59.7,34.5 69.0,33.4 78.2,37.4 87.5,30.6 96.8,32.1 106.1,29.3 115.4,29.8 124.6,32.8 133.9,23.4 143.2,30.9 152.5,26.1 161.8,22.4 171.0,24.3 180.3,20.2 189.6,19.6 198.9,23.9 208.2,16.7 217.4,18.7 226.7,12.2 236.0,11.5"/><circle class="dot" cx="236.0" cy="11.5" r="3"/><text class="lbl" x="4.0" y="62">55%</text><text class="lbl end" x="236.0" y="62">91%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 36h to 25h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,11.5 13.3,12.5 22.6,18.5 31.8,16.4 41.1,21.9 50.4,17.1 59.7,26.6 69.0,22.8 78.2,25.3 87.5,20.5 96.8,27.7 106.1,25.6 115.4,33.3 124.6,28.7 133.9,34.6 143.2,36.4 152.5,35.7 161.8,30.9 171.0,39.7 180.3,36.6 189.6,34.4 198.9,37.3 208.2,38.2 217.4,37.5 226.7,40.3 236.0,46.5 236.0,50"/><polyline class="line" points="4.0,11.5 13.3,12.5 22.6,18.5 31.8,16.4 41.1,21.9 50.4,17.1 59.7,26.6 69.0,22.8 78.2,25.3 87.5,20.5 96.8,27.7 106.1,25.6 115.4,33.3 124.6,28.7 133.9,34.6 143.2,36.4 152.5,35.7 161.8,30.9 171.0,39.7 180.3,36.6 189.6,34.4 198.9,37.3 208.2,38.2 217.4,37.5 226.7,40.3 236.0,46.5"/><circle class="dot" cx="236.0" cy="46.5" r="3"/><text class="lbl" x="4.0" y="62">36h</text><text class="lbl end" x="236.0" y="62">25h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Confirm budget owner and seat demand before quoting.</div>
+              <ul class="dfacts"><li>88% of purchased seats active</li></ul>
+<p class="talk">457 active engineers are shipping with PR cycle time 23% shorter than at the start: an estimated 14.9 FTE of capacity, worth €1.5M a year (range €744k-€2.2M), against €172k in licence cost. The renewal is a capacity decision, not a software expense.</p>              <button class="btn small js-only" type="button" data-copy="Morrowen Insurance (Insurance, Nordics): Green 99, renews in 141 days, licence €172k
+Signal: 88% seat adoption with improving delivery (-23% cycle time)
+Action: Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.
+Verify first: Confirm budget owner and seat demand before quoting.
+Facts: 88% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A04" data-i="13" data-name="tesselby bank" data-score="100" data-days="116" data-groups="expansion" data-search="tesselby bank financial services, benelux expansion signal green">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A04"><span class="chev" aria-hidden="true">▸</span><span>Tesselby Bank<span class="sub">Financial Services, Benelux</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">100</span></td>
         <td class="n">116 days</td>
-        <td><span class="tag">Expansion signal</span></td>
-        <td>85% seat adoption with improving delivery (-26% cycle time)</td>
-        <td>Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
+        <td><span class="tag" title="Strong adoption or many engineers per seat, outside the red tier.">Expansion signal</span></td>
+        <td data-c="why">85% seat adoption with improving delivery (-26% cycle time)</td>
+        <td data-c="action">Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
       </tr>
-      <tr>
-        <td><strong>Elsund Automotive</strong><div class="sub">Automotive, Benelux</div></td>
+      <tr class="detail" id="d-A04" data-for="A04" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">25.0/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">20.0/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">25.0/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">10.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">20.0/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">1,200 engineers, 900 seats, sponsor engaged. Renewal 2027-04-10. Licence €298k a year. PR cycle time 26% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 55% to 84%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,45.4 13.3,46.5 22.6,40.4 31.8,39.7 41.1,38.7 50.4,36.9 59.7,35.5 69.0,38.4 78.2,32.0 87.5,33.0 96.8,31.8 106.1,30.5 115.4,29.3 124.6,27.1 133.9,23.0 143.2,22.2 152.5,29.3 161.8,18.6 171.0,23.7 180.3,19.2 189.6,16.6 198.9,13.9 208.2,21.5 217.4,16.8 226.7,11.5 236.0,17.4 236.0,50"/><polyline class="line" points="4.0,45.4 13.3,46.5 22.6,40.4 31.8,39.7 41.1,38.7 50.4,36.9 59.7,35.5 69.0,38.4 78.2,32.0 87.5,33.0 96.8,31.8 106.1,30.5 115.4,29.3 124.6,27.1 133.9,23.0 143.2,22.2 152.5,29.3 161.8,18.6 171.0,23.7 180.3,19.2 189.6,16.6 198.9,13.9 208.2,21.5 217.4,16.8 226.7,11.5 236.0,17.4"/><circle class="dot" cx="236.0" cy="17.4" r="3"/><text class="lbl" x="4.0" y="62">55%</text><text class="lbl end" x="236.0" y="62">84%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 48h to 35h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,11.5 13.3,13.6 22.6,21.8 31.8,20.6 41.1,19.8 50.4,23.1 59.7,24.5 69.0,19.6 78.2,26.2 87.5,22.1 96.8,28.6 106.1,26.2 115.4,34.5 124.6,31.5 133.9,33.4 143.2,37.4 152.5,39.6 161.8,40.3 171.0,41.2 180.3,34.8 189.6,38.4 198.9,43.5 208.2,45.6 217.4,46.5 226.7,46.5 236.0,43.7 236.0,50"/><polyline class="line" points="4.0,11.5 13.3,13.6 22.6,21.8 31.8,20.6 41.1,19.8 50.4,23.1 59.7,24.5 69.0,19.6 78.2,26.2 87.5,22.1 96.8,28.6 106.1,26.2 115.4,34.5 124.6,31.5 133.9,33.4 143.2,37.4 152.5,39.6 161.8,40.3 171.0,41.2 180.3,34.8 189.6,38.4 198.9,43.5 208.2,45.6 217.4,46.5 226.7,46.5 236.0,43.7"/><circle class="dot" cx="236.0" cy="43.7" r="3"/><text class="lbl" x="4.0" y="62">48h</text><text class="lbl end" x="236.0" y="62">35h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Confirm budget owner and seat demand before quoting.</div>
+              <ul class="dfacts"><li>85% of purchased seats active</li></ul>
+<p class="talk">766 active engineers are shipping with PR cycle time 26% shorter than at the start: an estimated 36.4 FTE of capacity, worth €3.6M a year (range €1.8M-€5.5M), against €298k in licence cost. The renewal is a capacity decision, not a software expense.</p>              <button class="btn small js-only" type="button" data-copy="Tesselby Bank (Financial Services, Benelux): Green 100, renews in 116 days, licence €298k
+Signal: 85% seat adoption with improving delivery (-26% cycle time)
+Action: Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.
+Verify first: Confirm budget owner and seat demand before quoting.
+Facts: 85% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr class="row" data-id="A15" data-i="14" data-name="elsund automotive" data-score="100" data-days="128" data-groups="expansion" data-search="elsund automotive automotive, benelux expansion signal green">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-A15"><span class="chev" aria-hidden="true">▸</span><span>Elsund Automotive<span class="sub">Automotive, Benelux</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">100</span></td>
         <td class="n">128 days</td>
-        <td><span class="tag">Expansion signal</span></td>
-        <td>96% seat adoption at green tier; 2.2x engineers to licensed seats</td>
-        <td>Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
+        <td><span class="tag" title="Strong adoption or many engineers per seat, outside the red tier.">Expansion signal</span></td>
+        <td data-c="why">96% seat adoption at green tier; 2.2x engineers to licensed seats</td>
+        <td data-c="action">Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
+      </tr>
+      <tr class="detail" id="d-A15" data-for="A15" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+                <div class="part"><span>Breadth</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">25.0/25</span></div>
+                <div class="part"><span>Depth</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">20.0/20</span></div>
+                <div class="part"><span>Outcome</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">25.0/25</span></div>
+                <div class="part"><span>Quality</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">10.0/10</span></div>
+                <div class="part"><span>Relationship</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">20.0/20</span></div>
+              </div>
+              <p class="chartcap" style="margin-top:12px">110 engineers, 50 seats, sponsor engaged. Renewal 2027-04-22. Licence €17k a year. PR cycle time 30% shorter.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 98% to 98%"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,18.5 13.3,32.5 22.6,39.5 31.8,18.5 41.1,25.5 50.4,46.5 59.7,11.5 69.0,32.5 78.2,39.5 87.5,39.5 96.8,18.5 106.1,39.5 115.4,25.5 124.6,11.5 133.9,39.5 143.2,25.5 152.5,25.5 161.8,18.5 171.0,11.5 180.3,39.5 189.6,46.5 198.9,46.5 208.2,46.5 217.4,11.5 226.7,18.5 236.0,18.5 236.0,50"/><polyline class="line" points="4.0,18.5 13.3,32.5 22.6,39.5 31.8,18.5 41.1,25.5 50.4,46.5 59.7,11.5 69.0,32.5 78.2,39.5 87.5,39.5 96.8,18.5 106.1,39.5 115.4,25.5 124.6,11.5 133.9,39.5 143.2,25.5 152.5,25.5 161.8,18.5 171.0,11.5 180.3,39.5 189.6,46.5 198.9,46.5 208.2,46.5 217.4,11.5 226.7,18.5 236.0,18.5"/><circle class="dot" cx="236.0" cy="18.5" r="3"/><text class="lbl" x="4.0" y="62">98%</text><text class="lbl end" x="236.0" y="62">98%</text></svg>
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              <svg class="spark" viewBox="0 0 240 64" role="img" aria-label="Weekly trend, 43h to 28h"><rect class="band" x="4.0" y="8" width="27.8" height="42"/><rect class="band" x="208.2" y="8" width="27.8" height="42"/><polygon class="area" points="4.0,50 4.0,15.1 13.3,11.5 22.6,16.2 31.8,19.5 41.1,21.2 50.4,17.0 59.7,23.1 69.0,26.5 78.2,25.3 87.5,25.1 96.8,28.2 106.1,25.9 115.4,29.8 124.6,31.0 133.9,33.9 143.2,35.4 152.5,34.8 161.8,36.2 171.0,39.2 180.3,40.5 189.6,39.3 198.9,39.2 208.2,39.9 217.4,43.7 226.7,42.2 236.0,46.5 236.0,50"/><polyline class="line" points="4.0,15.1 13.3,11.5 22.6,16.2 31.8,19.5 41.1,21.2 50.4,17.0 59.7,23.1 69.0,26.5 78.2,25.3 87.5,25.1 96.8,28.2 106.1,25.9 115.4,29.8 124.6,31.0 133.9,33.9 143.2,35.4 152.5,34.8 161.8,36.2 171.0,39.2 180.3,40.5 189.6,39.3 198.9,39.2 208.2,39.9 217.4,43.7 226.7,42.2 236.0,46.5"/><circle class="dot" cx="236.0" cy="46.5" r="3"/><text class="lbl" x="4.0" y="62">43h</text><text class="lbl end" x="236.0" y="62">28h</text></svg>
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>Confirm budget owner and seat demand before quoting.</div>
+              <ul class="dfacts"><li>96% of purchased seats active</li></ul>
+<p class="talk">48 active engineers are shipping with PR cycle time 30% shorter than at the start: an estimated 2.4 FTE of capacity, worth €243k a year (range €121k-€364k), against €17k in licence cost. The renewal is a capacity decision, not a software expense.</p>              <button class="btn small js-only" type="button" data-copy="Elsund Automotive (Automotive, Benelux): Green 100, renews in 128 days, licence €17k
+Signal: 96% seat adoption at green tier; 2.2x engineers to licensed seats
+Action: Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.
+Verify first: Confirm budget owner and seat demand before quoting.
+Facts: 96% of purchased seats active">Copy account brief</button>
+            </div>
+          </div>
+        </td>
       </tr>
     </tbody>
   </table>
+  <div class="empty" id="empty" hidden>No account matches. Clear the search or pick another filter.</div>
   </div>
 </section>
 
-<section id="value">
-  <h2>Value audit: modelled capacity, not cash</h2>
-  <p class="lede">What faster pull request cycle time could be worth if it freed real engineering time, shown as a low to high range. The low case is the headline. The high case is upside, not a plan.</p>
-  <div class="kpis" style="grid-template-columns: repeat(3, 1fr);">
-    <div class="kpi"><div class="v">€3.6M</div><div class="l">low-case capacity value a year, 7 accounts with a measurable gain</div></div>
-    <div class="kpi"><div class="v">€901k</div><div class="l">licence cost for those same 7 accounts</div></div>
-    <div class="kpi"><div class="v">4.0x</div><div class="l">low-case return on that licence, before any realisation haircut</div></div>
-  </div>
-  <p class="note">Range for the same accounts: €3.6M to €10.8M a year. The other 8 accounts show no cycle-time gain above the noise threshold, so they count as zero value, not as a small positive number. One account, Tesselby Bank, makes up 50% of the base-case total, so the portfolio figure leans on it.</p>
-  <div class="scroll">
-  <table>
-    <thead><tr>
-      <th>Account</th><th class="n">PR cycle time</th><th class="n">Capacity, FTE-equivalent</th>
-      <th class="n">Capacity value a year</th><th class="n">Licence</th><th class="n">ROI, low to high</th>
-    </tr></thead>
-    <tbody>
-      <tr>
-        <td><strong>Tesselby Bank</strong><div class="sub">Expansion signal: +€99k licence</div></td>
-        <td class="n">26% shorter</td>
-        <td class="n">18 to 55</td>
-        <td class="n">€1.8M to €5.5M<div class="sub">base €3.6M</div></td>
-        <td class="n">€298k</td>
-        <td class="n">6.1x to 18.3x<div class="sub">base 12.2x</div><div class="warn">Above 10x: read as an upper bound</div></td>
-      </tr>
-      <tr>
-        <td><strong>Morrowen Insurance</strong><div class="sub">Expansion signal: +€73k licence</div></td>
-        <td class="n">23% shorter</td>
-        <td class="n">7.4 to 22</td>
-        <td class="n">€744k to €2.2M<div class="sub">base €1.5M</div></td>
-        <td class="n">€172k</td>
-        <td class="n">4.3x to 12.9x<div class="sub">base 8.6x</div></td>
-      </tr>
-      <tr>
-        <td><strong>Vardon Mobility</strong></td>
-        <td class="n">19% shorter</td>
-        <td class="n">4.0 to 12</td>
-        <td class="n">€401k to €1.2M<div class="sub">base €801k</div></td>
-        <td class="n">€93k</td>
-        <td class="n">4.3x to 13.0x<div class="sub">base 8.6x</div></td>
-      </tr>
-      <tr>
-        <td><strong>Orvane Health</strong></td>
-        <td class="n">8% shorter</td>
-        <td class="n">2.1 to 6.3</td>
-        <td class="n">€211k to €634k<div class="sub">base €422k</div></td>
-        <td class="n">€166k</td>
-        <td class="n">1.3x to 3.8x<div class="sub">base 2.5x</div></td>
-      </tr>
-      <tr>
-        <td><strong>Quillith Retail</strong><div class="sub">Expansion signal: +€20k licence</div></td>
-        <td class="n">20% shorter</td>
-        <td class="n">1.8 to 5.5</td>
-        <td class="n">€182k to €545k<div class="sub">base €364k</div></td>
-        <td class="n">€40k</td>
-        <td class="n">4.6x to 13.7x<div class="sub">base 9.2x</div></td>
-      </tr>
-      <tr>
-        <td><strong>Kestrava Freight</strong></td>
-        <td class="n">9% shorter</td>
-        <td class="n">1.3 to 4.0</td>
-        <td class="n">€134k to €403k<div class="sub">base €268k</div></td>
-        <td class="n">€116k</td>
-        <td class="n">1.2x to 3.5x<div class="sub">base 2.3x</div></td>
-      </tr>
-      <tr>
-        <td><strong>Elsund Automotive</strong><div class="sub">Expansion signal: +€20k licence</div></td>
-        <td class="n">30% shorter</td>
-        <td class="n">1.2 to 3.6</td>
-        <td class="n">€121k to €364k<div class="sub">base €243k</div></td>
-        <td class="n">€17k</td>
-        <td class="n">7.3x to 22.0x<div class="sub">base 14.7x</div><div class="warn">Above 10x: read as an upper bound</div></td>
-      </tr>
-      <tr>
-        <td><strong>Selkari Games</strong></td>
-        <td class="n">3% longer</td>
-        <td class="n none" colspan="2">No measurable gain</td>
-        <td class="n">€60k</td>
-        <td class="n none">n/a</td>
-      </tr>
-      <tr>
-        <td><strong>Brightfen Telecom</strong></td>
-        <td class="n">5% shorter</td>
-        <td class="n none" colspan="2">No measurable gain</td>
-        <td class="n">€364k</td>
-        <td class="n none">n/a</td>
-      </tr>
-      <tr>
-        <td><strong>Ashwyn Pharma</strong></td>
-        <td class="n">4% shorter</td>
-        <td class="n none" colspan="2">No measurable gain</td>
-        <td class="n">€215k</td>
-        <td class="n none">n/a</td>
-      </tr>
-      <tr>
-        <td><strong>Pellora Software</strong></td>
-        <td class="n">12% longer</td>
-        <td class="n none" colspan="2">No measurable gain</td>
-        <td class="n">€126k</td>
-        <td class="n none">n/a</td>
-      </tr>
-      <tr>
-        <td><strong>Larkmere Energy</strong></td>
-        <td class="n">15% longer</td>
-        <td class="n none" colspan="2">No measurable gain</td>
-        <td class="n">€199k</td>
-        <td class="n none">n/a</td>
-      </tr>
-      <tr>
-        <td><strong>Haldvik Maritime</strong></td>
-        <td class="n">3% shorter</td>
-        <td class="n none" colspan="2">No measurable gain</td>
-        <td class="n">€36k</td>
-        <td class="n none">n/a</td>
-      </tr>
-      <tr>
-        <td><strong>Nyberra Logistics</strong></td>
-        <td class="n">2% shorter</td>
-        <td class="n none" colspan="2">No measurable gain</td>
-        <td class="n">€132k</td>
-        <td class="n none">n/a</td>
-      </tr>
-      <tr>
-        <td><strong>Corvella Media</strong></td>
-        <td class="n">2% shorter</td>
-        <td class="n none" colspan="2">No measurable gain</td>
-        <td class="n">€83k</td>
-        <td class="n none">n/a</td>
-      </tr>
-    </tbody>
-  </table>
-  </div>
-  <p class="note">Expansion signals across 4 accounts add up to €212k of extra annual licence. That is a pipeline hypothesis, not a forecast.</p>
+<section id="lab">
+  <p class="eyebrow">3 · Stress-test the value</p>
+  <h2>The value lab</h2>
+  <p class="lede">The model turns shorter PR cycle time into engineering capacity and then into euros. Change the assumptions and watch which accounts still pay for their licence. The low case is the headline.</p>
+  <div class="lab">
+    <form class="card controls js-only" id="controls" onsubmit="return false">
+      <fieldset>
+        <legend>Case</legend>
+        <div class="seg" role="radiogroup" aria-label="Sensitivity case">
+          <label><input type="radio" name="case" value="low" checked><span>Low</span></label>
+          <label><input type="radio" name="case" value="base"><span>Base</span></label>
+          <label><input type="radio" name="case" value="high"><span>High</span></label>
+        </div>
+      </fieldset>
+      <div class="ctl">
+        <div class="row"><label class="t" for="c-real">Share of the gain that is real</label><output id="o-real">100%</output></div>
+        <input id="c-real" type="range" min="10" max="100" step="5" value="100">
+        <p class="help">The haircut a CFO will apply. Freed time is not cash until it produces output.</p>
+      </div>
+      <div class="ctl">
+        <div class="row"><label class="t" for="c-factor">Hours saved per cycle hour cut</label><output id="o-factor"></output></div>
+        <input id="c-factor" type="range" min="0.05" max="0.40" step="0.01">
+        <p class="help">The model's weakest assumption. Elapsed time is not labour.</p>
+      </div>
+      <div class="ctl">
+        <div class="row"><label class="t" for="c-loaded">Loaded cost per engineer</label><output id="o-loaded"></output></div>
+        <input id="c-loaded" type="range" min="60000" max="160000" step="5000">
+        <p class="help">Salary plus overhead, per year.</p>
+      </div>
+      <div class="ctl">
+        <span class="t" style="font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">Presets</span>
+        <div class="presets">
+          <button class="btn small" type="button" data-preset="model">As modelled</button>
+          <button class="btn small" type="button" data-preset="cfo">Skeptical CFO</button>
+          <button class="btn small" type="button" data-preset="upside">Upside</button>
+        </div>
+      </div>
+      <button class="btn small" type="button" id="share">Copy link to this scenario</button>
+    </form>
 
-  <h2 style="font-size:1.05rem">Talk tracks for the accounts that matter</h2>
-  <p class="note">One short script per account with a value story or an open intervention. Open one to read it.</p>
-  <details>
-    <summary>Tesselby Bank</summary>
-    <p>766 active engineers are shipping with PR cycle time 26% shorter than at the start: an estimated 36.4 FTE of capacity, worth €3.6M a year (range €1.8M-€5.5M), against €298k in licence cost. The renewal is a capacity decision, not a software expense.</p>
-  </details>
-  <details>
-    <summary>Morrowen Insurance</summary>
-    <p>457 active engineers are shipping with PR cycle time 23% shorter than at the start: an estimated 14.9 FTE of capacity, worth €1.5M a year (range €744k-€2.2M), against €172k in licence cost. The renewal is a capacity decision, not a software expense.</p>
-  </details>
-  <details>
-    <summary>Vardon Mobility</summary>
-    <p>210 active engineers are shipping with PR cycle time 19% shorter than at the start: an estimated 8.0 FTE of capacity, worth €801k a year (range €401k-€1.2M), against €93k in licence cost. The renewal is a capacity decision, not a software expense.</p>
-  </details>
-  <details>
-    <summary>Orvane Health <span class="tag">in the action queue</span></summary>
-    <p>The gains are real but modest: PR cycle time is 8% shorter, worth an estimated €422k a year against €166k in licence cost. Before renewal, show where deeper use would grow that number.</p>
-  </details>
-  <details>
-    <summary>Quillith Retail</summary>
-    <p>86 active engineers are shipping with PR cycle time 20% shorter than at the start: an estimated 3.6 FTE of capacity, worth €364k a year (range €182k-€545k), against €40k in licence cost. The renewal is a capacity decision, not a software expense.</p>
-  </details>
-  <details>
-    <summary>Kestrava Freight <span class="tag">in the action queue</span></summary>
-    <p>The gains are real but modest: PR cycle time is 9% shorter, worth an estimated €268k a year against €116k in licence cost. Before renewal, show where deeper use would grow that number.</p>
-  </details>
-  <details>
-    <summary>Elsund Automotive</summary>
-    <p>48 active engineers are shipping with PR cycle time 30% shorter than at the start: an estimated 2.4 FTE of capacity, worth €243k a year (range €121k-€364k), against €17k in licence cost. The renewal is a capacity decision, not a software expense.</p>
-  </details>
-  <details>
-    <summary>Larkmere Energy <span class="tag">in the action queue</span></summary>
-    <p>There is no measurable delivery gain yet: PR cycle time changed +15% while 42% of seats are active. Lead the renewal with a recovery plan and a 60-day target, not an ROI case.</p>
-  </details>
+    <div class="labout">
+      <div class="card verdict" id="verdict" aria-live="polite">7 of 7 accounts with a measurable gain clear break-even in the low case.</div>
+      <div class="kpi3">
+        <div class="card kpi"><div class="v" id="k-value">€3.6M</div><div class="l" id="k-value-l">low-case capacity value a year, 7 accounts with a measurable gain</div></div>
+        <div class="card kpi"><div class="v" id="k-lic">€901k</div><div class="l">licence cost for those same accounts</div></div>
+        <div class="card kpi"><div class="v" id="k-roi">4.0x</div><div class="l">portfolio return on that licence, before any other cost</div></div>
+      </div>
+      <div class="card roi-chart js-only" id="roi-chart" aria-label="Return on licence by account"></div>
+      <p class="note">8 accounts show no cycle-time gain above the noise threshold, so they count as zero value, not as a small positive number. One account, Tesselby Bank, makes up 50% of the base-case total, so the portfolio figure leans on it. Expansion signals across 4 accounts add €212k of extra annual licence. That is a pipeline hypothesis, not a forecast.</p>
+      <div class="card scroll">
+        <table id="value-table">
+          <thead><tr>
+            <th>Account</th><th class="n">PR cycle time</th><th class="n">Capacity, FTE-equivalent</th>
+            <th class="n">Capacity value a year</th><th class="n">Licence</th><th class="n">ROI</th>
+            <th class="n" title="The share of the modelled gain that must be real for the account to cover its licence">Break-even share</th>
+          </tr></thead>
+          <tbody>
+            <tr data-vid="A04">
+              <td><strong>Tesselby Bank</strong><span class="sub">Expansion +€99k</span></td>
+              <td class="n">26% shorter</td>
+              <td class="n"><span data-c="fte">18</span><span class="sub rng" data-c="fte-r">18 to 55</span></td>
+              <td class="n"><span data-c="value">€1.8M</span><span class="sub rng" data-c="value-r">€1.8M to €5.5M</span></td>
+              <td class="n">€298k</td>
+              <td class="n"><span data-c="roi">6.1x</span><span class="sub rng" data-c="roi-r">6.1x to 18.3x</span><span class="warn" data-c="warn">Base above 10x: read as an upper bound</span></td>
+              <td class="n" data-c="be">16%</td>
+            </tr>
+            <tr data-vid="A07">
+              <td><strong>Morrowen Insurance</strong><span class="sub">Expansion +€73k</span></td>
+              <td class="n">23% shorter</td>
+              <td class="n"><span data-c="fte">7.4</span><span class="sub rng" data-c="fte-r">7.4 to 22</span></td>
+              <td class="n"><span data-c="value">€744k</span><span class="sub rng" data-c="value-r">€744k to €2.2M</span></td>
+              <td class="n">€172k</td>
+              <td class="n"><span data-c="roi">4.3x</span><span class="sub rng" data-c="roi-r">4.3x to 13.0x</span><span class="warn" data-c="warn" hidden>Base above 10x: read as an upper bound</span></td>
+              <td class="n" data-c="be">23%</td>
+            </tr>
+            <tr data-vid="A05">
+              <td><strong>Vardon Mobility</strong></td>
+              <td class="n">19% shorter</td>
+              <td class="n"><span data-c="fte">4.0</span><span class="sub rng" data-c="fte-r">4.0 to 12</span></td>
+              <td class="n"><span data-c="value">€401k</span><span class="sub rng" data-c="value-r">€401k to €1.2M</span></td>
+              <td class="n">€93k</td>
+              <td class="n"><span data-c="roi">4.3x</span><span class="sub rng" data-c="roi-r">4.3x to 13.0x</span><span class="warn" data-c="warn" hidden>Base above 10x: read as an upper bound</span></td>
+              <td class="n" data-c="be">23%</td>
+            </tr>
+            <tr data-vid="A02">
+              <td><strong>Orvane Health</strong></td>
+              <td class="n">8% shorter</td>
+              <td class="n"><span data-c="fte">2.1</span><span class="sub rng" data-c="fte-r">2.1 to 6.3</span></td>
+              <td class="n"><span data-c="value">€211k</span><span class="sub rng" data-c="value-r">€211k to €634k</span></td>
+              <td class="n">€166k</td>
+              <td class="n"><span data-c="roi">1.3x</span><span class="sub rng" data-c="roi-r">1.3x to 3.8x</span><span class="warn" data-c="warn" hidden>Base above 10x: read as an upper bound</span></td>
+              <td class="n" data-c="be">78%</td>
+            </tr>
+            <tr data-vid="A06">
+              <td><strong>Quillith Retail</strong><span class="sub">Expansion +€20k</span></td>
+              <td class="n">20% shorter</td>
+              <td class="n"><span data-c="fte">1.8</span><span class="sub rng" data-c="fte-r">1.8 to 5.5</span></td>
+              <td class="n"><span data-c="value">€182k</span><span class="sub rng" data-c="value-r">€182k to €545k</span></td>
+              <td class="n">€40k</td>
+              <td class="n"><span data-c="roi">4.6x</span><span class="sub rng" data-c="roi-r">4.6x to 13.7x</span><span class="warn" data-c="warn" hidden>Base above 10x: read as an upper bound</span></td>
+              <td class="n" data-c="be">22%</td>
+            </tr>
+            <tr data-vid="A01">
+              <td><strong>Kestrava Freight</strong></td>
+              <td class="n">9% shorter</td>
+              <td class="n"><span data-c="fte">1.3</span><span class="sub rng" data-c="fte-r">1.3 to 4.0</span></td>
+              <td class="n"><span data-c="value">€134k</span><span class="sub rng" data-c="value-r">€134k to €403k</span></td>
+              <td class="n">€116k</td>
+              <td class="n"><span data-c="roi">1.2x</span><span class="sub rng" data-c="roi-r">1.2x to 3.5x</span><span class="warn" data-c="warn" hidden>Base above 10x: read as an upper bound</span></td>
+              <td class="n" data-c="be">86%</td>
+            </tr>
+            <tr data-vid="A15">
+              <td><strong>Elsund Automotive</strong><span class="sub">Expansion +€20k</span></td>
+              <td class="n">30% shorter</td>
+              <td class="n"><span data-c="fte">1.2</span><span class="sub rng" data-c="fte-r">1.2 to 3.6</span></td>
+              <td class="n"><span data-c="value">€121k</span><span class="sub rng" data-c="value-r">€121k to €364k</span></td>
+              <td class="n">€17k</td>
+              <td class="n"><span data-c="roi">7.3x</span><span class="sub rng" data-c="roi-r">7.3x to 22.0x</span><span class="warn" data-c="warn">Base above 10x: read as an upper bound</span></td>
+              <td class="n" data-c="be">14%</td>
+            </tr>
+            <tr data-vid="A08">
+              <td><strong>Selkari Games</strong></td>
+              <td class="n">3% longer</td>
+              <td class="n none" colspan="2">No measurable gain</td>
+              <td class="n">€60k</td>
+              <td class="n none">n/a</td>
+              <td class="n none">n/a</td>
+            </tr>
+            <tr data-vid="A10">
+              <td><strong>Brightfen Telecom</strong></td>
+              <td class="n">5% shorter</td>
+              <td class="n none" colspan="2">No measurable gain</td>
+              <td class="n">€364k</td>
+              <td class="n none">n/a</td>
+              <td class="n none">n/a</td>
+            </tr>
+            <tr data-vid="A11">
+              <td><strong>Ashwyn Pharma</strong></td>
+              <td class="n">4% shorter</td>
+              <td class="n none" colspan="2">No measurable gain</td>
+              <td class="n">€215k</td>
+              <td class="n none">n/a</td>
+              <td class="n none">n/a</td>
+            </tr>
+            <tr data-vid="A14">
+              <td><strong>Pellora Software</strong></td>
+              <td class="n">12% longer</td>
+              <td class="n none" colspan="2">No measurable gain</td>
+              <td class="n">€126k</td>
+              <td class="n none">n/a</td>
+              <td class="n none">n/a</td>
+            </tr>
+            <tr data-vid="A03">
+              <td><strong>Larkmere Energy</strong></td>
+              <td class="n">15% longer</td>
+              <td class="n none" colspan="2">No measurable gain</td>
+              <td class="n">€199k</td>
+              <td class="n none">n/a</td>
+              <td class="n none">n/a</td>
+            </tr>
+            <tr data-vid="A09">
+              <td><strong>Haldvik Maritime</strong></td>
+              <td class="n">3% shorter</td>
+              <td class="n none" colspan="2">No measurable gain</td>
+              <td class="n">€36k</td>
+              <td class="n none">n/a</td>
+              <td class="n none">n/a</td>
+            </tr>
+            <tr data-vid="A13">
+              <td><strong>Nyberra Logistics</strong></td>
+              <td class="n">2% shorter</td>
+              <td class="n none" colspan="2">No measurable gain</td>
+              <td class="n">€132k</td>
+              <td class="n none">n/a</td>
+              <td class="n none">n/a</td>
+            </tr>
+            <tr data-vid="A12">
+              <td><strong>Corvella Media</strong></td>
+              <td class="n">2% shorter</td>
+              <td class="n none" colspan="2">No measurable gain</td>
+              <td class="n">€83k</td>
+              <td class="n none">n/a</td>
+              <td class="n none">n/a</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section id="cannot">
+  <p class="eyebrow">Read this before you quote a number</p>
   <h2>What this report cannot prove</h2>
-  <div class="cannot">
+  <div class="card cannot">
     <ul>
-      <li><strong>PR cycle time is elapsed time, not labour.</strong> A shorter cycle can come from less waiting or faster review. It does not mean the same fraction fewer hours of engineering work. The model converts it to hours with a stated factor (0.15) and a cap (4 hours per user per week).</li>
+      <li><strong>PR cycle time is elapsed time, not labour.</strong> A shorter cycle can come from less waiting or faster review. It does not mean the same fraction fewer hours of engineering work. The model converts it to hours with a stated factor (0.15) and a cap (4 hours per user per week). The value lab lets you change the factor.</li>
       <li><strong>FTE-equivalent is capacity, not saving.</strong> Freed time only turns into money if it produces more output, avoids a hire or cuts spend. Nothing here shows that. Read the euro figures as an upper limit on value, not as cash.</li>
-      <li><strong>No attribution.</strong> The synthetic data has no control group. In a real account, a reorg, a tooling change or a quiet quarter could move cycle time too. Credit to the assistant needs a baseline and a haircut, and this model applies neither.</li>
+      <li><strong>No attribution.</strong> The synthetic data has no control group. In a real account, a reorg, a tooling change or a quiet quarter could move cycle time too. Credit to the assistant needs a baseline and a haircut. The model applies neither, so the lab adds the haircut as a slider.</li>
       <li><strong>Flags are signals.</strong> Each one is a prompt to check with the account team, and each action card says what to verify first. None of them is a probability of churn.</li>
       <li><strong>The data is invented.</strong> Fifteen made-up accounts, one generator, one seed. The point of the demo is the logic and the way it is reported, not the numbers.</li>
     </ul>
@@ -531,6 +1385,7 @@
 </section>
 
 <section id="method">
+  <p class="eyebrow">Under the hood</p>
   <h2>Method</h2>
   <p class="lede">Every threshold below is read from <code>config.yaml</code> when the report is built.</p>
   <div class="method">
@@ -559,14 +1414,326 @@
       <dd>Low is 0.5x and high is 1.5x the base case. ROI is value divided by licence cost at each point. A base ROI above 10x is marked as an upper bound.</dd>
       <dt>Licence cost</dt>
       <dd>Seats purchased × $30 a month, converted at 0.92 USD to EUR. Public list price for a team seat. Enterprise pricing is quote-based, so treat it as a stand-in.</dd>
+      <dt>The value lab</dt>
+      <dd>Rescales each account's modelled value by the change in factor, loaded cost and real share. It reuses the audit's own numbers, so "As modelled" matches the table exactly.</dd>
     </dl>
   </div>
 </section>
 
-<footer>
-  Synthetic data. Modelled estimate of capacity, not measured time saved. Not investment, hiring or pricing advice. Built from the CSVs in <code>data/</code> by <code>python -m src.build_report</code>.
+<footer class="end">
+  Synthetic data. Modelled estimate of capacity, not measured time saved. Not investment, hiring or pricing advice. Built from the CSVs in <code>data/</code> by <code>python -m src.build_report</code>. One self-contained file: the script below is the only code, and it loads nothing from the web.
 </footer>
 
 </main>
+<div id="tip" role="tooltip" hidden></div>
+
+<script type="application/json" id="report-data">{"accounts": [{"baseline_h": 43.81, "days": 76, "flags": ["champion_risk", "renewal_at_risk"], "fte_base": 0.0, "hours_default": 0.0, "id": "A03", "licence": 198720.0, "measurable": false, "name": "Larkmere Energy", "queue_rank": 1, "recent_h": 50.21, "score": 23, "tier": "red", "value_base": 0.0}, {"baseline_h": 35.21, "days": 31, "flags": ["competitive_risk"], "fte_base": 2.68, "hours_default": 0.45750000000000063, "id": "A01", "licence": 115920.0, "measurable": true, "name": "Kestrava Freight", "queue_rank": 3, "recent_h": 32.16, "score": 70, "tier": "green", "value_base": 268349.0}, {"baseline_h": 39.8, "days": 57, "flags": ["competitive_risk"], "fte_base": 4.22, "hours_default": 0.4934999999999998, "id": "A02", "licence": 165600.0, "measurable": true, "name": "Orvane Health", "queue_rank": 2, "recent_h": 36.51, "score": 71, "tier": "green", "value_base": 422428.0}, {"baseline_h": 40.05, "days": 161, "flags": ["champion_risk"], "fte_base": 0.0, "hours_default": 0.0, "id": "A14", "licence": 125856.0, "measurable": false, "name": "Pellora Software", "queue_rank": null, "recent_h": 44.93, "score": 25, "tier": "red", "value_base": 0.0}, {"baseline_h": 49.62, "days": 168, "flags": ["champion_risk"], "fte_base": 0.0, "hours_default": 0.0, "id": "A11", "licence": 215280.0, "measurable": false, "name": "Ashwyn Pharma", "queue_rank": null, "recent_h": 47.65, "score": 39, "tier": "red", "value_base": 0.0}, {"baseline_h": 46.68, "days": 134, "flags": ["champion_risk"], "fte_base": 0.0, "hours_default": 0.0, "id": "A10", "licence": 364320.0, "measurable": false, "name": "Brightfen Telecom", "queue_rank": null, "recent_h": 44.49, "score": 44, "tier": "red", "value_base": 0.0}, {"baseline_h": 38.2, "days": 126, "flags": ["silent_churn"], "fte_base": 0.0, "hours_default": 0.0, "id": "A08", "licence": 59616.0, "measurable": false, "name": "Selkari Games", "queue_rank": null, "recent_h": 39.46, "score": 55, "tier": "amber", "value_base": 0.0}, {"baseline_h": 43.61, "days": 148, "flags": ["silent_churn"], "fte_base": 0.0, "hours_default": 0.0, "id": "A09", "licence": 36432.0, "measurable": false, "name": "Haldvik Maritime", "queue_rank": null, "recent_h": 42.24, "score": 61, "tier": "amber", "value_base": 0.0}, {"baseline_h": 52.14, "days": 266, "flags": ["expansion_signal"], "fte_base": 3.64, "hours_default": 1.59, "id": "A06", "licence": 39744.0, "measurable": true, "name": "Quillith Retail", "queue_rank": null, "recent_h": 41.54, "score": 93, "tier": "green", "value_base": 363580.0}, {"baseline_h": 35.09, "days": 141, "flags": ["expansion_signal"], "fte_base": 14.87, "hours_default": 1.2195000000000003, "id": "A07", "licence": 172224.0, "measurable": true, "name": "Morrowen Insurance", "queue_rank": null, "recent_h": 26.96, "score": 99, "tier": "green", "value_base": 1487434.0}, {"baseline_h": 46.28, "days": 116, "flags": ["expansion_signal"], "fte_base": 36.38, "hours_default": 1.7805000000000006, "id": "A04", "licence": 298080.0, "measurable": true, "name": "Tesselby Bank", "queue_rank": null, "recent_h": 34.41, "score": 100, "tier": "green", "value_base": 3637734.0}, {"baseline_h": 42.57, "days": 128, "flags": ["expansion_signal"], "fte_base": 2.43, "hours_default": 1.8884999999999998, "id": "A15", "licence": 16560.0, "measurable": true, "name": "Elsund Automotive", "queue_rank": null, "recent_h": 29.98, "score": 100, "tier": "green", "value_base": 242842.0}, {"baseline_h": 34.82, "days": 182, "flags": [], "fte_base": 0.0, "hours_default": 0.0, "id": "A13", "licence": 132480.0, "measurable": false, "name": "Nyberra Logistics", "queue_rank": null, "recent_h": 34.13, "score": 54, "tier": "amber", "value_base": 0.0}, {"baseline_h": 55.45, "days": 154, "flags": [], "fte_base": 0.0, "hours_default": 0.0, "id": "A12", "licence": 82800.0, "measurable": false, "name": "Corvella Media", "queue_rank": null, "recent_h": 54.44, "score": 56, "tier": "amber", "value_base": 0.0}, {"baseline_h": 49.89, "days": 266, "flags": [], "fte_base": 8.01, "hours_default": 1.4309999999999998, "id": "A05", "licence": 92736.0, "measurable": true, "name": "Vardon Mobility", "queue_rank": null, "recent_h": 40.35, "score": 93, "tier": "green", "value_base": 801360.0}], "asof": "2026-12-15", "params": {"cap": 4.0, "factor": 0.15, "loaded": 100000.0, "roi_sanity": 10.0, "sens": {"base": 1.0, "high": 1.5, "low": 0.5}, "window": 120}}</script>
+
+<script>
+(function () {
+  'use strict';
+  var DATA = JSON.parse(document.getElementById('report-data').textContent);
+  document.documentElement.classList.add('js');
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /*CALC-START*/
+  var CASES = ['low', 'base', 'high'];
+  function fmtEur(v) {
+    if (v <= 0) return '€0';
+    if (v >= 1e6) return '€' + (v / 1e6).toFixed(1) + 'M';
+    return '€' + Math.round(v / 1000).toLocaleString('en-US') + 'k';
+  }
+  function fmtX(v) { return v.toFixed(1) + 'x'; }
+  function fmtFte(v) { return v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('en-US'); }
+  function calc(a, p) {
+    var hours = a.measurable ? Math.min(p.cap, (a.baseline_h - a.recent_h) * p.factor) : 0;
+    var ratio = a.hours_default > 0 ? hours / a.hours_default : 0;
+    var loadedRatio = p.loaded / p.loaded_default;
+    var out = {};
+    CASES.forEach(function (c) {
+      var s = p.sens[c];
+      var value = a.value_base * ratio * loadedRatio * s * p.real;
+      out[c] = { fte: a.fte_base * ratio * s * p.real, value: value, roi: value / a.licence };
+    });
+    var full = a.value_base * ratio * loadedRatio * p.sens[p.case_];
+    out.breakeven = full > 0 ? a.licence / full : Infinity;
+    return out;
+  }
+  function fmtBreakeven(b) { return b >= 1 ? 'never' : Math.round(b * 100) + '%'; }
+  /*CALC-END*/
+
+  /* ---------- theme ---------- */
+  var root = document.documentElement;
+  try { var st = localStorage.getItem('a2r-theme'); if (st) root.setAttribute('data-theme', st); } catch (e) {}
+  $('#theme').addEventListener('click', function () {
+    var cur = root.getAttribute('data-theme') ||
+      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('a2r-theme', next); } catch (e) {}
+  });
+
+  /* ---------- scrollspy ---------- */
+  var links = $$('[data-spy]');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) {
+        if (en.isIntersecting) {
+          links.forEach(function (l) {
+            l.setAttribute('aria-current', l.getAttribute('data-spy') === en.target.id ? 'true' : 'false');
+          });
+        }
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    links.forEach(function (l) { var s = document.getElementById(l.getAttribute('data-spy')); if (s) io.observe(s); });
+  }
+
+  /* ---------- tooltip ---------- */
+  var tip = $('#tip');
+  function showTip(text, x, y) {
+    tip.textContent = text; tip.hidden = false;
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 14)) + 'px';
+    tip.style.top = Math.max(8, y - h - 12) + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+
+  /* ---------- copy ---------- */
+  function copyText(text, btn) {
+    var done = function () {
+      var old = btn.textContent; btn.textContent = 'Copied';
+      setTimeout(function () { btn.textContent = old; }, 1500);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]');
+    if (b) { e.stopPropagation(); copyText(b.getAttribute('data-copy'), b); }
+  });
+
+  /* ---------- accounts table ---------- */
+  var tbody = $('#acct-table tbody');
+  var rows = $$('tr.row', tbody);
+  var byId = {};
+  rows.forEach(function (r) { byId[r.dataset.id] = r; });
+  function detailOf(r) { return document.getElementById('d-' + r.dataset.id); }
+  var group = 'all';
+  function applyFilter() {
+    var q = $('#q').value.trim().toLowerCase(), shown = 0;
+    rows.forEach(function (r) {
+      var ok = (group === 'all' || r.dataset.groups.split(' ').indexOf(group) > -1) &&
+               (!q || r.dataset.search.indexOf(q) > -1);
+      r.hidden = !ok;
+      detailOf(r).hidden = !ok || !r.classList.contains('open');
+      if (ok) shown++;
+    });
+    $('#empty').hidden = shown > 0;
+  }
+  function setOpen(r, open) {
+    r.classList.toggle('open', open);
+    $('.row-toggle', r).setAttribute('aria-expanded', open ? 'true' : 'false');
+    detailOf(r).hidden = !open || r.hidden;
+  }
+  tbody.addEventListener('click', function (e) {
+    if (e.target.closest('[data-copy]')) return;
+    var r = e.target.closest('tr.row');
+    if (r) setOpen(r, !r.classList.contains('open'));
+  });
+  $$('#chips .chip').forEach(function (c) {
+    c.addEventListener('click', function () {
+      group = c.dataset.g;
+      $$('#chips .chip').forEach(function (o) { o.setAttribute('aria-pressed', o === c ? 'true' : 'false'); });
+      applyFilter();
+    });
+  });
+  $('#q').addEventListener('input', applyFilter);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && !/input|textarea/i.test(document.activeElement.tagName)) {
+      e.preventDefault(); $('#q').focus();
+    }
+  });
+  var allOpen = false;
+  $('#expand-all').addEventListener('click', function () {
+    allOpen = !allOpen;
+    rows.forEach(function (r) { if (!r.hidden) setOpen(r, allOpen); });
+    this.textContent = allOpen ? 'Collapse all' : 'Expand all';
+  });
+  var sortKey = null, sortDir = 1;
+  function sortRows() {
+    var ordered = rows.slice();
+    if (sortKey) {
+      ordered.sort(function (a, b) {
+        var x = a.dataset[sortKey], y = b.dataset[sortKey];
+        if (sortKey !== 'name') { x = +x; y = +y; }
+        return (x < y ? -1 : x > y ? 1 : 0) * sortDir || (a.dataset.i - b.dataset.i);
+      });
+    } else {
+      ordered.sort(function (a, b) { return a.dataset.i - b.dataset.i; });
+    }
+    ordered.forEach(function (r) { tbody.appendChild(r); tbody.appendChild(detailOf(r)); });
+    $$('#acct-table th[aria-sort]').forEach(function (th) {
+      var k = $('button', th) && $('button', th).dataset.sort;
+      th.setAttribute('aria-sort', k && k === sortKey ? (sortDir === 1 ? 'ascending' : 'descending') : 'none');
+      var arr = $('.arr', th); if (arr) arr.textContent = k && k === sortKey ? (sortDir === 1 ? '↑' : '↓') : '↕';
+    });
+    $('#reset-sort').hidden = !sortKey;
+    $('#order-note').hidden = !!sortKey;
+  }
+  $$('#acct-table th button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.dataset.sort;
+      if (sortKey === k) { sortDir = -sortDir; } else { sortKey = k; sortDir = k === 'name' ? 1 : (k === 'score' ? 1 : 1); }
+      sortRows();
+    });
+  });
+  $('#reset-sort').addEventListener('click', function () { sortKey = null; sortDir = 1; sortRows(); });
+
+  /* ---------- radar ---------- */
+  var pts = $$('#radar .pt');
+  var selected = null;
+  function ptOf(id) { return $('#radar .pt[data-id="' + id + '"]'); }
+  function acct(id) { return DATA.accounts.filter(function (a) { return a.id === id; })[0]; }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function select(id) {
+    selected = id;
+    pts.forEach(function (p) { p.classList.toggle('sel', p.dataset.id === id); });
+    var a = acct(id), row = byId[id];
+    var why = $('[data-c="why"]', row).textContent, action = $('[data-c="action"]', row).textContent;
+    var flags = a.flags.length ? $$('.tag', row).map(function (t) { return '<span class="tag">' + esc(t.textContent) + '</span>'; }).join('') : '<span class="none">No flag raised</span>';
+    $('#selcard').innerHTML =
+      '<h3>' + esc(a.name) + '</h3>' +
+      '<p class="meta"><span class="pill ' + a.tier + '">' + a.tier.charAt(0).toUpperCase() + a.tier.slice(1) + ' ' + a.score + '</span> ' +
+      'renews in ' + a.days + ' days · ' + fmtEur(a.licence) + ' licence</p>' +
+      '<div>' + flags + '</div>' +
+      '<dl><dt>Signal</dt><dd>' + esc(why) + '</dd><dt>Next action</dt><dd>' + esc(action) + '</dd></dl>' +
+      '<p style="margin:14px 0 0"><button class="btn primary small" type="button" id="sel-open">Open the full detail</button></p>';
+    $('#sel-open').addEventListener('click', function () { openRow(id); });
+  }
+  function openRow(id) {
+    var row = byId[id];
+    if (row.hidden) { group = 'all'; $('#q').value = ''; $$('#chips .chip').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.g === 'all' ? 'true' : 'false'); }); applyFilter(); }
+    setOpen(row, true);
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+  }
+  pts.forEach(function (p) {
+    p.addEventListener('mouseenter', function (e) { showTip(p.dataset.tip, e.clientX, e.clientY); });
+    p.addEventListener('mousemove', function (e) { showTip(p.dataset.tip, e.clientX, e.clientY); });
+    p.addEventListener('mouseleave', hideTip);
+    p.addEventListener('blur', hideTip);
+    p.addEventListener('click', function () { select(p.dataset.id); });
+    p.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(p.dataset.id); } });
+  });
+  $$('.qcard').forEach(function (c) {
+    c.addEventListener('mouseenter', function () { var p = ptOf(c.dataset.id); if (p) p.classList.add('hl'); });
+    c.addEventListener('mouseleave', function () { var p = ptOf(c.dataset.id); if (p) p.classList.remove('hl'); });
+  });
+  $$('[data-open]').forEach(function (b) { b.addEventListener('click', function () { select(b.dataset.open); openRow(b.dataset.open); }); });
+  var first = DATA.accounts.filter(function (a) { return a.queue_rank === 1; })[0];
+  if (first) select(first.id);
+
+  /* ---------- value lab ---------- */
+  var P = DATA.params;
+  var DEF = { case_: 'low', real: 100, factor: P.factor, loaded: P.loaded };
+  var PRESETS = {
+    model: DEF,
+    cfo: { case_: 'low', real: 50, factor: 0.10, loaded: P.loaded },
+    upside: { case_: 'high', real: 100, factor: 0.20, loaded: P.loaded }
+  };
+  var cReal = $('#c-real'), cFactor = $('#c-factor'), cLoaded = $('#c-loaded');
+  cFactor.value = P.factor; cLoaded.value = P.loaded;
+  function state() {
+    var c = $('input[name=case]:checked').value;
+    return { case_: c, real: +cReal.value, factor: +cFactor.value, loaded: +cLoaded.value };
+  }
+  function setState(s) {
+    $$('input[name=case]').forEach(function (i) { i.checked = i.value === s.case_; });
+    cReal.value = s.real; cFactor.value = s.factor; cLoaded.value = s.loaded;
+    update();
+  }
+  function params(s) {
+    return { cap: P.cap, factor: s.factor, loaded: s.loaded, loaded_default: P.loaded, sens: P.sens, real: s.real / 100, case_: s.case_ };
+  }
+  var measured = DATA.accounts.filter(function (a) { return a.measurable; });
+  function niceMax(v) {
+    var steps = [2, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200];
+    for (var i = 0; i < steps.length; i++) if (steps[i] >= v * 1.05) return steps[i];
+    return Math.ceil(v * 1.05);
+  }
+  function drawChart(res, s) {
+    var maxRoi = Math.max.apply(null, measured.map(function (a) { return res[a.id].high.roi; }).concat([1.5]));
+    var max = niceMax(maxRoi);
+    var pos = function (v) { return Math.min(100, Math.max(0, v / max * 100)); };
+    var list = measured.slice().sort(function (a, b) { return res[b.id][s.case_].roi - res[a.id][s.case_].roi; });
+    var step = max <= 5 ? 1 : max <= 12 ? 2 : max <= 30 ? 5 : 10, ticks = '';
+    for (var t = 0; t <= max; t += step) ticks += '<span style="left:' + pos(t) + '%">' + t + 'x</span>';
+    var html = '<h3>Return on licence, by account</h3><p class="note" style="margin:0 0 8px">Bar: low to high case. Tick: base case. Circle: the selected case. Solid line: break-even, 1x. Dashed line: ' + P.roi_sanity + 'x, above which a return is read as an upper bound.</p>';
+    list.forEach(function (a) {
+      var r = res[a.id], lo = r.low.roi, hi = r.high.roi;
+      var cls = lo >= 1 ? 'ok' : (hi >= 1 ? 'mid' : 'bad');
+      html += '<div class="rrow"><span class="nm" title="' + esc(a.name) + '">' + esc(a.name) + '</span>' +
+        '<div class="rtrack"><span class="rline" style="left:' + pos(1) + '%"></span>' +
+        (P.roi_sanity < max ? '<span class="rline s" style="left:' + pos(P.roi_sanity) + '%"></span>' : '') +
+        '<span class="rbar ' + cls + '" style="left:' + pos(lo) + '%;width:' + Math.max(0.6, pos(hi) - pos(lo)) + '%"></span>' +
+        '<span class="rbase" style="left:' + pos(r.base.roi) + '%"></span>' +
+        '<span class="rsel" style="left:' + pos(r[s.case_].roi) + '%"></span></div>' +
+        '<span class="rval">' + fmtX(r[s.case_].roi) + '</span></div>';
+    });
+    html += '<div class="raxis"><div></div><div>' + ticks + '</div><div></div></div>' +
+      '<div class="chart-legend"><span><i style="background:var(--green)"></i>Low case clears break-even</span>' +
+      '<span><i style="background:var(--amber)"></i>Only the base or high case does</span>' +
+      '<span><i style="background:var(--red)"></i>No case does</span></div>';
+    $('#roi-chart').innerHTML = html;
+  }
+  var CASE_NAME = { low: 'low', base: 'base', high: 'high' };
+  function update() {
+    var s = state(), p = params(s), res = {};
+    DATA.accounts.forEach(function (a) { res[a.id] = calc(a, p); });
+    $('#o-real').textContent = s.real + '%';
+    $('#o-factor').textContent = s.factor.toFixed(2);
+    $('#o-loaded').textContent = '€' + Math.round(s.loaded / 1000) + 'k';
+    $$('#value-table tr[data-vid]').forEach(function (tr) {
+      var r = res[tr.dataset.vid], a = acct(tr.dataset.vid);
+      if (!a.measurable) return;
+      var sel = r[s.case_];
+      $('[data-c=fte]', tr).textContent = fmtFte(sel.fte);
+      $('[data-c=fte-r]', tr).textContent = fmtFte(r.low.fte) + ' to ' + fmtFte(r.high.fte);
+      $('[data-c=value]', tr).textContent = fmtEur(sel.value);
+      $('[data-c=value-r]', tr).textContent = fmtEur(r.low.value) + ' to ' + fmtEur(r.high.value);
+      $('[data-c=roi]', tr).textContent = fmtX(sel.roi);
+      $('[data-c=roi-r]', tr).textContent = fmtX(r.low.roi) + ' to ' + fmtX(r.high.roi);
+      $('[data-c=warn]', tr).hidden = !(r.base.roi > P.roi_sanity);
+      $('[data-c=be]', tr).textContent = fmtBreakeven(r.breakeven);
+    });
+    var val = 0, lic = 0, ok = 0;
+    measured.forEach(function (a) { val += res[a.id][s.case_].value; lic += a.licence; if (res[a.id][s.case_].roi >= 1) ok++; });
+    $('#k-value').textContent = fmtEur(val);
+    $('#k-value-l').textContent = CASE_NAME[s.case_] + '-case capacity value a year, ' + measured.length + ' accounts with a measurable gain';
+    $('#k-lic').textContent = fmtEur(lic);
+    $('#k-roi').textContent = lic > 0 ? fmtX(val / lic) : 'n/a';
+    var changed = s.real !== DEF.real || s.factor !== DEF.factor || s.loaded !== DEF.loaded;
+    $('#verdict').innerHTML = '<strong>' + ok + ' of ' + measured.length + '</strong> accounts with a measurable gain clear break-even in the ' +
+      CASE_NAME[s.case_] + ' case' + (changed ? ' with these assumptions: ' + s.real + '% of the gain real, ' + s.factor.toFixed(2) + ' hours per cycle hour, ' + '€' + Math.round(s.loaded / 1000) + 'k per engineer' : '') + '. Portfolio return: <strong>' + (lic > 0 ? fmtX(val / lic) : 'n/a') + '</strong>.';
+    drawChart(res, s);
+    var same = s.case_ === DEF.case_ && !changed;
+    try { history.replaceState(null, '', same ? location.pathname + location.search : '#s=' + [s.case_, s.real, s.factor, s.loaded].join(',')); } catch (e) {}
+  }
+  $$('#controls input').forEach(function (i) { i.addEventListener('input', update); i.addEventListener('change', update); });
+  $$('[data-preset]').forEach(function (b) { b.addEventListener('click', function () { setState(PRESETS[b.dataset.preset]); }); });
+  $('#share').addEventListener('click', function () { copyText(location.href, this); });
+  var m = /^#s=(low|base|high),(\d+),([\d.]+),(\d+)$/.exec(location.hash);
+  if (m) { setState({ case_: m[1], real: +m[2], factor: +m[3], loaded: +m[4] }); } else { update(); }
+})();
+</script>
 </body>
 </html>

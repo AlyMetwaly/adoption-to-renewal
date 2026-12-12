@@ -3,254 +3,576 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Adoption to Renewal: account health and value audit</title>
 <style>
   :root {
-    --paper: #fafaf7;
-    --card: #ffffff;
-    --ink: #1c2430;
-    --muted: #5b6573;
-    --rule: #dcdfe3;
-    --red: #b42318;
-    --red-bg: #fdeceb;
-    --amber: #915b00;
-    --amber-bg: #fdf3dc;
-    --green: #1f6b3a;
-    --green-bg: #e6f3ea;
-    --accent: #23415f;
+    --bg: #f6f6f2; --surface: #ffffff; --surface-2: #f0f1ee; --ink: #16212e; --muted: #566170;
+    --rule: #dde0e3; --accent: #1d4f7c; --accent-soft: #e5eef6;
+    --red: #b3261e; --red-bg: #fdecea; --amber: #8a5a00; --amber-bg: #fcf1d6;
+    --green: #1c6b3c; --green-bg: #e3f2e8; --shadow: 0 1px 2px rgba(22,33,46,.06), 0 4px 16px rgba(22,33,46,.05);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f151c; --surface: #17202a; --surface-2: #1d2833; --ink: #e8edf2; --muted: #9aa7b5;
+    --rule: #2c3947; --accent: #7fb4e6; --accent-soft: #1c2f42;
+    --red: #ff8a80; --red-bg: #3a1f1d; --amber: #f5c451; --amber-bg: #3a2f12;
+    --green: #6fcf97; --green-bg: #17301f; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151c; --surface: #17202a; --surface-2: #1d2833; --ink: #e8edf2; --muted: #9aa7b5;
+      --rule: #2c3947; --accent: #7fb4e6; --accent-soft: #1c2f42;
+      --red: #ff8a80; --red-bg: #3a1f1d; --amber: #f5c451; --amber-bg: #3a2f12;
+      --green: #6fcf97; --green-bg: #17301f; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
+    }
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  .num, td.n, th.n { font-variant-numeric: tabular-nums; }
-  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
-  header.top { border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 8px; }
-  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
-  h2 { font-size: 1.25rem; margin: 48px 0 4px; letter-spacing: -0.005em; }
-  h3 { font-size: 1rem; margin: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  [hidden] { display: none !important; }
+  html:not(.js) .js-only { display: none !important; }
+  button, input { font: inherit; color: inherit; }
+  a { color: var(--accent); }
+  .num { font-variant-numeric: tabular-nums; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: var(--bg);
+          padding: 6px 12px; border-radius: 6px; z-index: 100; }
+  .skip:focus { left: 8px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 88%, transparent);
+         backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+  .bar-in { max-width: 1180px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 20px; }
+  .brand { font-weight: 750; letter-spacing: -.01em; white-space: nowrap; }
+  .brand small { font-weight: 600; color: var(--muted); margin-left: 6px; }
+  .bar nav { display: flex; gap: 2px; margin-left: auto; overflow-x: auto; }
+  .bar nav a { color: var(--muted); text-decoration: none; font-size: .88rem; font-weight: 600;
+               padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+  .bar nav a:hover { color: var(--ink); background: var(--surface-2); }
+  .bar nav a[aria-current="true"] { color: var(--accent); background: var(--accent-soft); }
+  .icon-btn { border: 1px solid var(--rule); background: var(--surface); border-radius: 8px;
+              width: 36px; height: 36px; cursor: pointer; display: grid; place-items: center; flex: none; }
+  .icon-btn:hover { background: var(--surface-2); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 0 20px 72px; }
+  section { padding-top: 56px; }
+  .eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: clamp(2rem, 4.6vw, 3.2rem); line-height: 1.08; letter-spacing: -.025em; margin: 10px 0 12px; max-width: 18ch; }
+  h2 { font-size: clamp(1.4rem, 2.4vw, 1.75rem); line-height: 1.15; letter-spacing: -.015em; margin: 4px 0 6px; }
+  h3 { font-size: 1.02rem; margin: 0; }
   p { margin: 8px 0; }
-  .sub { color: var(--muted); margin: 0; }
-  .badge {
-    display: inline-block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em;
-    text-transform: uppercase; border: 1px solid var(--ink); border-radius: 3px; padding: 1px 6px;
-    margin-right: 6px;
-  }
-  nav.jump { margin: 12px 0 0; font-size: 0.9rem; }
-  nav.jump a { color: var(--accent); margin-right: 16px; }
-  .lede { color: var(--muted); max-width: 70ch; margin: 4px 0 16px; }
+  .lede { color: var(--muted); max-width: 66ch; margin: 4px 0 20px; }
+  .badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+           border: 1px solid var(--ink); border-radius: 4px; padding: 1px 7px; margin-right: 8px; vertical-align: 2px; }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; box-shadow: var(--shadow); }
 
-  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 8px; }
-  .kpi { background: var(--card); border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px; }
-  .kpi .v { font-size: 1.6rem; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
-  .kpi .l { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  /* hero */
+  .hero { padding-top: 44px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 32px; align-items: end; }
+  .hero .sub { font-size: 1.1rem; color: var(--muted); max-width: 46ch; margin: 0 0 16px; }
+  .hero .sub strong { color: var(--ink); }
+  .steps { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  .steps a { text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--rule);
+             border-radius: 999px; padding: 6px 14px; font-size: .88rem; font-weight: 600; }
+  .steps a:hover { border-color: var(--accent); }
+  .steps b { color: var(--accent); margin-right: 6px; }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .kpi { padding: 14px 16px; }
+  .kpi .v { font-size: 1.7rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: .8rem; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+  .tierbar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 10px; background: var(--rule); }
+  .tierbar i { display: block; }
+  .tierbar .g { background: var(--green); } .tierbar .a { background: var(--amber); } .tierbar .r { background: var(--red); }
+  .tierlegend { display: flex; gap: 12px; font-size: .78rem; color: var(--muted); margin-top: 6px; }
 
-  .pill {
-    display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 0.78rem;
-    font-weight: 600; white-space: nowrap;
-  }
+  /* pills and tags */
+  .pill { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
   .pill.red { background: var(--red-bg); color: var(--red); }
   .pill.amber { background: var(--amber-bg); color: var(--amber); }
   .pill.green { background: var(--green-bg); color: var(--green); }
-  .tag { display: inline-block; font-size: 0.78rem; color: var(--muted); border: 1px solid var(--rule);
-         border-radius: 3px; padding: 0 6px; margin: 0 4px 2px 0; white-space: nowrap; }
-
-  .queue { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
-  .card { background: var(--card); border: 1px solid var(--rule); border-top: 3px solid var(--red);
-          border-radius: 4px; padding: 14px 16px; }
-  .card header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .card .rank { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
-  .card .meta { color: var(--muted); font-size: 0.85rem; margin: 2px 0 10px; }
-  .card .urg { font-weight: 650; color: var(--red); font-size: 0.85rem; }
-  dl.dec { margin: 0; font-size: 0.9rem; }
-  dl.dec dt { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
-              color: var(--muted); margin-top: 10px; }
-  dl.dec dd { margin: 1px 0 0; }
-  dl.dec ul { margin: 2px 0 0; padding-left: 18px; }
-  .next { font-size: 0.9rem; color: var(--muted); margin-top: 12px; }
-
-  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 4px; }
-  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
-       background: #f3f4f1; position: sticky; top: 0; }
-  th.n, td.n { text-align: right; white-space: nowrap; }
-  tr:last-child td { border-bottom: 0; }
-  tr.queued td:first-child { box-shadow: inset 3px 0 0 var(--red); }
-  td .sub { font-size: 0.8rem; }
-  .note { font-size: 0.85rem; color: var(--muted); margin: 8px 0; max-width: 80ch; }
-  .warn { color: var(--amber); font-weight: 600; font-size: 0.78rem; }
+  .tag { display: inline-block; font-size: .76rem; color: var(--muted); border: 1px solid var(--rule); background: var(--surface);
+         border-radius: 5px; padding: 0 7px; margin: 0 4px 3px 0; white-space: nowrap; cursor: help; }
   .none { color: var(--muted); font-style: italic; }
 
-  details { background: var(--card); border: 1px solid var(--rule); border-radius: 4px;
-            padding: 8px 12px; margin: 6px 0; }
-  summary { cursor: pointer; font-weight: 600; }
-  details p { margin: 6px 0 2px; color: #2c3644; }
+  /* radar */
+  .radar-wrap { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; align-items: start; }
+  .radar-card { padding: 12px 12px 8px; }
+  #radar { width: 100%; height: auto; display: block; overflow: visible; }
+  #radar .grid { stroke: var(--rule); stroke-width: 1; }
+  #radar .axis { fill: var(--muted); font-size: 11px; }
+  #radar .axis-title { fill: var(--muted); font-size: 11.5px; font-weight: 600; }
+  #radar .win { fill: var(--red); opacity: .06; }
+  #radar .win-line { stroke: var(--red); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .6; }
+  #radar .win-lbl { fill: var(--red); font-size: 11px; font-weight: 700; }
+  #radar .cut { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; opacity: .7; }
+  #radar .cut-lbl { fill: var(--muted); font-size: 10.5px; }
+  .pt { cursor: pointer; outline: none; }
+  .pt circle { fill-opacity: .72; stroke-width: 1.5; transition: transform .15s ease, fill-opacity .15s ease; transform-box: fill-box; transform-origin: center; }
+  .pt.red circle { fill: var(--red); stroke: var(--red); }
+  .pt.amber circle { fill: var(--amber); stroke: var(--amber); }
+  .pt.green circle { fill: var(--green); stroke: var(--green); }
+  .pt.q circle { stroke: var(--ink); stroke-width: 2.5; fill-opacity: .85; }
+  .pt:hover circle, .pt:focus-visible circle, .pt.hl circle { transform: scale(1.14); fill-opacity: 1; }
+  .pt.sel circle { stroke: var(--accent); stroke-width: 3.5; fill-opacity: 1; }
+  .pt text { fill: var(--ink); font-size: 11.5px; font-weight: 650; pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .78rem; color: var(--muted); padding: 4px 8px 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .legend .ring { background: none; border: 2.5px solid var(--ink); }
+  .selcard { padding: 18px; position: sticky; top: 76px; }
+  .selcard h3 { font-size: 1.15rem; }
+  .selcard .meta { color: var(--muted); font-size: .85rem; margin: 2px 0 10px; }
+  .selcard dl { margin: 10px 0 0; font-size: .9rem; }
+  .selcard dt { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 10px; }
+  .selcard dd { margin: 2px 0 0; }
+  .hint { color: var(--muted); font-size: .84rem; }
 
-  .cannot { background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--amber);
-            border-radius: 4px; padding: 4px 18px 12px; }
-  .cannot li { margin: 8px 0; }
-  .method { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  .method dl { margin: 0; font-size: 0.9rem; }
-  .method dt { font-weight: 650; margin-top: 8px; }
-  .method dd { margin: 0; color: #2c3644; }
-  footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--rule);
-           color: var(--muted); font-size: 0.82rem; }
+  /* buttons */
+  .btn { border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; padding: 6px 12px;
+         font-size: .85rem; font-weight: 600; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .btn.small { padding: 3px 9px; font-size: .78rem; }
 
-  @media (max-width: 860px) {
-    .kpis { grid-template-columns: repeat(2, 1fr); }
-    .queue, .method { grid-template-columns: 1fr; }
+  /* queue */
+  .queue { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .qcard { padding: 16px 18px; border-top: 4px solid var(--red); transition: transform .15s ease, box-shadow .15s ease; }
+  .qcard:hover { transform: translateY(-2px); }
+  .qcard header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .rank { font-size: .78rem; font-weight: 700; color: var(--muted); }
+  .urg { font-weight: 700; color: var(--red); font-size: .82rem; }
+  .qcard .meta { color: var(--muted); font-size: .85rem; margin: 2px 0 10px; }
+  dl.dec { margin: 8px 0 0; font-size: .9rem; }
+  dl.dec dt { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 10px; }
+  dl.dec dd { margin: 1px 0 0; }
+  dl.dec ul { margin: 3px 0 0; padding-left: 18px; }
+  .qcard footer { margin-top: 12px; display: flex; gap: 8px; }
+  .next { font-size: .9rem; color: var(--muted); margin-top: 14px; }
+
+  /* accounts table */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .search { flex: 1 1 220px; max-width: 320px; position: relative; }
+  .search input { width: 100%; border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; padding: 7px 34px 7px 12px; }
+  .search kbd { position: absolute; right: 8px; top: 6px; font-size: .72rem; color: var(--muted); border: 1px solid var(--rule); border-radius: 4px; padding: 0 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--rule); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: .84rem; font-weight: 600; cursor: pointer; color: var(--muted); }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .chip em { font-style: normal; opacity: .75; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--surface-2); font-weight: 700; white-space: nowrap; }
+  th.n, td.n { text-align: right; white-space: nowrap; }
+  th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  th button:hover { color: var(--ink); }
+  th button:focus-visible { outline: 2px solid var(--accent); }
+  th .arr { opacity: .35; font-size: .8em; }
+  th[aria-sort="ascending"] .arr, th[aria-sort="descending"] .arr { opacity: 1; color: var(--accent); }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: var(--surface-2); }
+  tr.row.q td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+  tr.row.flash td { animation: flash 1.4s ease; }
+  @keyframes flash { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
+  .row-toggle { all: unset; cursor: pointer; font-weight: 700; display: inline-flex; gap: 8px; align-items: flex-start; }
+  .row-toggle:focus-visible { outline: 2px solid var(--accent); border-radius: 3px; }
+  .row-toggle .chev { transition: transform .15s ease; color: var(--muted); margin-top: 1px; }
+  tr.row.open .chev { transform: rotate(90deg); }
+  .sub { color: var(--muted); font-size: .8rem; font-weight: 400; display: block; }
+  tr.detail td { background: var(--surface-2); padding: 18px 20px 22px; }
+  .dgrid { display: grid; grid-template-columns: 1fr 1.2fr 1.3fr; gap: 24px; }
+  .dgrid h4 { margin: 0 0 8px; font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .parts { display: grid; gap: 7px; }
+  .part { display: grid; grid-template-columns: 84px 1fr 54px; gap: 8px; align-items: center; font-size: .82rem; }
+  .part .track { height: 8px; background: var(--rule); border-radius: 99px; overflow: hidden; }
+  .part .fill { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .part .fill.low { background: var(--red); } .part .fill.mid { background: var(--amber); }
+  .spark { width: 100%; height: auto; display: block; overflow: visible; }
+  .spark .band { fill: var(--accent); opacity: .08; }
+  .spark .area { fill: var(--accent); opacity: .1; }
+  .spark .line { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+  .spark .dot { fill: var(--accent); }
+  .spark .lbl { fill: var(--muted); font-size: 9.5px; }
+  .spark .lbl.end { text-anchor: end; }
+  .chartcap { font-size: .78rem; color: var(--muted); margin: 2px 0 12px; }
+  .dfacts { margin: 0; padding-left: 18px; font-size: .88rem; }
+  .dline { font-size: .88rem; margin: 6px 0; }
+  .dline b { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: block; }
+  .talk { font-size: .88rem; border-left: 3px solid var(--accent); padding-left: 10px; margin: 10px 0; color: var(--ink); }
+  .empty { padding: 28px; text-align: center; color: var(--muted); }
+
+  /* lab */
+  .lab { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+  .controls { padding: 18px; position: sticky; top: 76px; }
+  .controls fieldset { border: 0; padding: 0; margin: 0 0 16px; }
+  .controls legend, .controls label.t { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 6px; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .seg label { text-align: center; padding: 6px 0; cursor: pointer; font-size: .86rem; font-weight: 600; color: var(--muted); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg input:checked + span { color: var(--bg); }
+  .seg label:has(input:checked) { background: var(--accent); color: var(--bg); }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ctl { margin: 14px 0; }
+  .ctl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .ctl output { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 6px 0 0; }
+  .ctl .help { font-size: .76rem; color: var(--muted); margin: 0; line-height: 1.35; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .labout { display: grid; gap: 16px; }
+  .verdict { padding: 16px 18px; font-size: 1.02rem; }
+  .verdict strong { font-variant-numeric: tabular-nums; }
+  .kpi3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .roi-chart { padding: 16px 18px 12px; }
+  .roi-chart h3 { margin-bottom: 2px; }
+  .rrow { display: grid; grid-template-columns: 138px 1fr 90px; gap: 10px; align-items: center; padding: 5px 0; font-size: .86rem; }
+  .rrow .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .rtrack { position: relative; height: 22px; }
+  .rbar { position: absolute; top: 5px; height: 12px; border-radius: 99px; }
+  .rbar.ok { background: var(--green); } .rbar.mid { background: var(--amber); } .rbar.bad { background: var(--red); }
+  .rbar { opacity: .85; }
+  .rbase { position: absolute; top: 2px; width: 3px; height: 18px; border-radius: 2px; background: var(--ink); transform: translateX(-1px); }
+  .rsel { position: absolute; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); border: 3px solid var(--ink); transform: translateX(-8px); }
+  .rline { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--ink); opacity: .55; }
+  .rline.s { border-left: 2px dashed var(--amber); }
+  .rval { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .raxis { display: grid; grid-template-columns: 138px 1fr 90px; gap: 10px; font-size: .72rem; color: var(--muted); }
+  .raxis div:nth-child(2) { position: relative; height: 16px; }
+  .raxis span { position: absolute; transform: translateX(-50%); }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .76rem; color: var(--muted); margin-top: 8px; }
+  .chart-legend i { display: inline-block; width: 14px; height: 8px; border-radius: 4px; margin-right: 5px; vertical-align: 0; }
+  .note { font-size: .84rem; color: var(--muted); margin: 8px 0; max-width: 80ch; }
+  .warn { color: var(--amber); font-weight: 700; font-size: .76rem; display: block; }
+  td .sub.rng { white-space: nowrap; }
+  .noscript-note { display: none; }
+
+  /* prose sections */
+  .cannot { padding: 6px 22px 14px; border-left: 4px solid var(--amber); }
+  .cannot li { margin: 10px 0; }
+  .method { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .method dl { margin: 0; font-size: .92rem; }
+  .method dt { font-weight: 700; margin-top: 12px; }
+  .method dd { margin: 2px 0 0; color: var(--muted); }
+  .method em { color: var(--ink); }
+  footer.end { margin-top: 56px; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--muted); font-size: .84rem; }
+  code { font-size: .88em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+  #tip { position: fixed; z-index: 80; pointer-events: none; background: var(--ink); color: var(--bg); font-size: .8rem;
+         padding: 6px 10px; border-radius: 8px; max-width: 280px; box-shadow: var(--shadow); }
+
+  @media (max-width: 960px) {
+    .hero, .radar-wrap, .lab { grid-template-columns: 1fr; }
+    .selcard, .controls { position: static; }
+    .queue { grid-template-columns: 1fr; }
+    .dgrid, .method { grid-template-columns: 1fr; }
+    .bar nav { display: none; }
+    .kpi3 { grid-template-columns: 1fr; }
+    .rrow, .raxis { grid-template-columns: 96px 1fr 70px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; animation: none !important; }
   }
   @media print {
-    body { background: #fff; }
-    main { padding: 0; }
-    .card, .kpi, details, .scroll { break-inside: avoid; }
-    details { display: block; }
-    th { position: static; }
+    body { background: #fff; color: #000; }
+    .bar, .toolbar, .controls, .selcard, .btn, .steps, #tip { display: none !important; }
+    tr.detail { display: table-row !important; }
+    .card { box-shadow: none; break-inside: avoid; }
+    section { padding-top: 24px; }
   }
 </style>
 </head>
 <body>
-<main>
+<a class="skip" href="#main">Skip to content</a>
 
-<header class="top">
-  <h1>Adoption to Renewal</h1>
-  <p class="sub"><span class="badge">Synthetic data</span>Account health, renewal risk and value audit for AI coding-assistant rollouts. {{ summary.n_accounts }} invented accounts, as of {{ report_date }}.</p>
-  <nav class="jump" aria-label="Sections">
-    <a href="#act">Where to act first</a>
-    <a href="#accounts">All accounts</a>
-    <a href="#value">Value audit</a>
-    <a href="#cannot">What this cannot prove</a>
-    <a href="#method">Method</a>
-  </nav>
-</header>
+<div class="bar">
+  <div class="bar-in">
+    <div class="brand">Adoption to Renewal<small>synthetic demo</small></div>
+    <nav aria-label="Sections">
+      <a href="#radar-sec" data-spy="radar-sec">Radar</a>
+      <a href="#act" data-spy="act">Action queue</a>
+      <a href="#accounts" data-spy="accounts">Accounts</a>
+      <a href="#lab" data-spy="lab">Value lab</a>
+      <a href="#cannot" data-spy="cannot">Limits</a>
+      <a href="#method" data-spy="method">Method</a>
+    </nav>
+    <button class="icon-btn" id="theme" type="button" aria-label="Switch between light and dark theme" title="Light or dark">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</div>
+
+<main id="main">
+
+<div class="hero">
+  <div>
+    <p class="eyebrow"><span class="badge">Synthetic data</span>As of {{ report_date }}</p>
+    <h1>{{ hero.headline }}</h1>
+    <p class="sub"><strong>{{ hero.queue_licence }}</strong> of annual licence is in the action queue{% if hero.soonest is not none %}, and the first renewal is in <strong>{{ hero.soonest }} days</strong>{% endif %}. Below: where to act, how sure the model is, and what a skeptical CFO can break.</p>
+    <div class="steps">
+      <a href="#radar-sec"><b>1</b>Spot the risk</a>
+      <a href="#act"><b>2</b>Decide</a>
+      <a href="#lab"><b>3</b>Stress-test the value</a>
+    </div>
+  </div>
+  <div>
+    <div class="kpi-grid">
+      <div class="card kpi"><div class="v">{{ summary.n_in_window }} of {{ summary.n_accounts }}</div><div class="l">accounts flagged with a renewal inside {{ summary.window }} days</div></div>
+      <div class="card kpi"><div class="v">{{ summary.total_licence }}</div><div class="l">annual licence across the portfolio</div></div>
+      <div class="card kpi"><div class="v">{{ summary.n_measurable }} of {{ summary.n_accounts }}</div><div class="l">accounts show a measurable gain. {{ summary.n_break_even_low }} of them clear break-even in the low case</div></div>
+      <div class="card kpi"><div class="v">{{ summary.seat_use }}</div><div class="l">of purchased seats active, weighted by seats</div></div>
+    </div>
+    <div class="card kpi" style="margin-top:12px">
+      <div class="l" style="margin:0 0 2px">Portfolio health</div>
+      <div class="tierbar" role="img" aria-label="{{ summary.tiers.green }} green, {{ summary.tiers.amber }} amber, {{ summary.tiers.red }} red">
+        <i class="g" style="width:{{ 100 * summary.tiers.green / summary.n_accounts }}%"></i>
+        <i class="a" style="width:{{ 100 * summary.tiers.amber / summary.n_accounts }}%"></i>
+        <i class="r" style="width:{{ 100 * summary.tiers.red / summary.n_accounts }}%"></i>
+      </div>
+      <div class="tierlegend"><span>{{ summary.tiers.green }} green</span><span>{{ summary.tiers.amber }} amber</span><span>{{ summary.tiers.red }} red</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="radar-sec">
+  <p class="eyebrow">1 · Spot the risk</p>
+  <h2>The renewal radar</h2>
+  <p class="lede">Every account by health and time to renewal. Left of the red line, a renewal is close. Lower is sicker. Bubble size is licence value. Hover, tab or click a bubble to read it.</p>
+  <div class="radar-wrap">
+    <div class="card radar-card">
+      <svg id="radar" viewBox="0 0 {{ radar.w }} {{ radar.h }}" role="group" aria-label="Scatter chart of health score against days to renewal for {{ summary.n_accounts }} accounts">
+        <rect class="win" x="{{ radar.ml }}" y="{{ radar.mt }}" width="{{ radar.window_x - radar.ml }}" height="{{ radar.ph }}"/>
+        {% for t in radar.yticks %}
+        <line class="grid" x1="{{ radar.ml }}" x2="{{ radar.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/>
+        <text class="axis" x="{{ radar.ml - 8 }}" y="{{ t.y + 4 }}" text-anchor="end">{{ t.label }}</text>
+        {% endfor %}
+        {% for t in radar.xticks %}
+        <line class="grid" x1="{{ t.x }}" x2="{{ t.x }}" y1="{{ radar.mt }}" y2="{{ radar.bottom }}"/>
+        <text class="axis" x="{{ t.x }}" y="{{ radar.bottom + 18 }}" text-anchor="middle">{{ t.label }}</text>
+        {% endfor %}
+        <line class="cut" x1="{{ radar.ml }}" x2="{{ radar.right }}" y1="{{ radar.y_green }}" y2="{{ radar.y_green }}"/>
+        <text class="cut-lbl" x="{{ radar.right - 4 }}" y="{{ radar.y_green - 5 }}" text-anchor="end">Green from {{ radar.green_min }}</text>
+        <line class="cut" x1="{{ radar.ml }}" x2="{{ radar.right }}" y1="{{ radar.y_amber }}" y2="{{ radar.y_amber }}"/>
+        <text class="cut-lbl" x="{{ radar.right - 4 }}" y="{{ radar.y_amber - 5 }}" text-anchor="end">Amber from {{ radar.amber_min }}</text>
+        <line class="win-line" x1="{{ radar.window_x }}" x2="{{ radar.window_x }}" y1="{{ radar.mt }}" y2="{{ radar.bottom }}"/>
+        <text class="win-lbl" x="{{ radar.window_x - 6 }}" y="{{ radar.bottom - 8 }}" text-anchor="end">Renewal window: {{ radar.window_days }} days</text>
+        <text class="axis-title" x="{{ radar.ml + radar.pw / 2 }}" y="{{ radar.h - 8 }}" text-anchor="middle">Days to renewal</text>
+        <text class="axis-title" transform="translate(14 {{ radar.mt + radar.ph / 2 }}) rotate(-90)" text-anchor="middle">Health score</text>
+        {% for p in radar.points %}
+        <g class="pt {{ p.tier }}{% if p.queued %} q{% endif %}" data-id="{{ p.id }}" data-tip="{{ p.tip }}" tabindex="0" role="button" aria-label="{{ p.tip }}">
+          <circle cx="{{ p.cx }}" cy="{{ p.cy }}" r="{{ p.r }}"/>
+          {% if p.queued %}<text x="{{ p.label_x }}" y="{{ p.label_y }}" text-anchor="middle">{{ p.name }}</text>{% endif %}
+        </g>
+        {% endfor %}
+      </svg>
+      <div class="legend">
+        <span><i style="background:var(--green)"></i>Green</span>
+        <span><i style="background:var(--amber)"></i>Amber</span>
+        <span><i style="background:var(--red)"></i>Red</span>
+        <span><i class="ring"></i>In the action queue</span>
+        <span>Bubble size: licence value</span>
+      </div>
+    </div>
+    <aside class="card selcard" id="selcard" aria-live="polite">
+      <p class="hint">Select a bubble to read the account here.</p>
+    </aside>
+  </div>
+</section>
 
 <section id="act">
-  <div class="kpis">
-    <div class="kpi"><div class="v">{{ summary.n_in_window }} of {{ summary.n_accounts }}</div><div class="l">accounts with a renewal risk flag and a renewal inside {{ summary.window }} days</div></div>
-    <div class="kpi"><div class="v">{{ summary.queue_licence }}</div><div class="l">annual licence value in the three-account action queue</div></div>
-    <div class="kpi"><div class="v">{{ summary.n_measurable }} of {{ summary.n_accounts }}</div><div class="l">accounts show a measurable gain. {{ summary.n_break_even_low }} of them clear break-even in the low case</div></div>
-    <div class="kpi"><div class="v">{{ summary.seat_use }}</div><div class="l">of purchased seats active in the recent window, weighted by seats</div></div>
-  </div>
-  <p class="note">Health: {{ summary.tiers.green }} green, {{ summary.tiers.amber }} amber, {{ summary.tiers.red }} red. Total annual licence across the portfolio: {{ summary.total_licence }}.</p>
-
+  <p class="eyebrow">2 · Decide</p>
   <h2>Where to act first</h2>
   <p class="lede">Flagged accounts that renew inside {{ summary.window }} days, ranked by licence value at stake. Each card runs signal, action, what to verify first, and what done looks like. Flags are hypotheses to check, not predictions of churn.</p>
   <div class="queue">
   {% for q in queue %}
-    <article class="card">
-      <header>
-        <span class="rank">#{{ q.rank }}</span>
-        <span class="urg">{{ q.urgency }}</span>
-      </header>
+    <article class="card qcard" data-id="{{ q.id }}">
+      <header><span class="rank">#{{ q.rank }}</span><span class="urg">{{ q.urgency }}</span></header>
       <h3>{{ q.name }}</h3>
       <p class="meta">{{ q.context }}</p>
-      <p style="margin:0 0 4px">
+      <p style="margin:0 0 6px">
         <span class="pill {{ q.tier }}">{{ q.tier | capitalize }} {{ q.score }}</span>
-        <span class="num"> renews in {{ q.days }} days</span>
-        <span class="num"> · {{ q.licence }} licence</span>
+        <span class="num"> renews in {{ q.days }} days · {{ q.licence }} licence</span>
       </p>
-      <p style="margin:0">{% for f in q.flags %}<span class="tag">{{ f }}</span>{% endfor %}</p>
+      <p style="margin:0">{% for f in q.flag_items %}<span class="tag" title="{{ f.rule }}">{{ f.label }}</span>{% endfor %}</p>
       <dl class="dec">
         <dt>Signal</dt><dd>{{ q.signal }}</dd>
         <dt>Action</dt><dd>{{ q.action }}</dd>
         <dt>Verify first</dt>
-        <dd>{{ q.verify }}
-          <ul>{% for f in q.facts %}<li>{{ f }}</li>{% endfor %}</ul>
-        </dd>
+        <dd>{{ q.verify }}<ul>{% for f in q.facts %}<li>{{ f }}</li>{% endfor %}</ul></dd>
         <dt>Done when</dt><dd>{{ q.done_when }}</dd>
       </dl>
+      <footer>
+        <button class="btn small js-only" type="button" data-open="{{ q.id }}">See the trend</button>
+        <button class="btn small js-only" type="button" data-copy="{{ q.brief }}">Copy brief</button>
+      </footer>
     </article>
   {% endfor %}
   </div>
   {% if next_in_line %}
-  <p class="next">Next in line: <strong>{{ next_in_line.name }}</strong>, {{ next_in_line.licence }} licence, {{ next_in_line.flag }}, renews in {{ next_in_line.days }} days{% if next_in_line.outside_window %}, just outside the {{ summary.window }}-day window{% endif %}. It is the largest account not yet in the queue.</p>
+  <p class="next">Next in line: <strong>{{ next_in_line.name }}</strong>, {{ next_in_line.licence }} licence, {{ next_in_line.flag }}, renews in {{ next_in_line.days }} days{% if next_in_line.outside_window %}, just outside the {{ summary.window }}-day window{% endif %}. It is the largest flagged account not yet in the queue.</p>
   {% endif %}
 </section>
 
 <section id="accounts">
+  <p class="eyebrow">Explore</p>
   <h2>All accounts</h2>
-  <p class="lede">Urgent flagged accounts first, then other flagged accounts, then silent churn, then the rest. Within each group, lowest health score first. A red bar marks the queue.</p>
-  <div class="scroll">
-  <table>
+  <p class="lede">Filter, search, sort, and open any row for the score breakdown, the 26-week trend and the account brief.</p>
+  <div class="toolbar js-only">
+    <div class="search"><input id="q" type="search" placeholder="Search name, industry, region, flag" aria-label="Search accounts"><kbd aria-hidden="true">/</kbd></div>
+    <div class="chips" role="group" aria-label="Filter accounts" id="chips">
+      <button class="chip" type="button" data-g="all" aria-pressed="true">All<em>{{ group_counts.all }}</em></button>
+      <button class="chip" type="button" data-g="queue" aria-pressed="false">Action queue<em>{{ group_counts.queue }}</em></button>
+      <button class="chip" type="button" data-g="risk" aria-pressed="false">Renewal risk<em>{{ group_counts.risk }}</em></button>
+      <button class="chip" type="button" data-g="silent" aria-pressed="false">Silent churn<em>{{ group_counts.silent }}</em></button>
+      <button class="chip" type="button" data-g="expansion" aria-pressed="false">Expansion<em>{{ group_counts.expansion }}</em></button>
+      <button class="chip" type="button" data-g="steady" aria-pressed="false">No flag<em>{{ group_counts.steady }}</em></button>
+    </div>
+    <button class="btn small" id="expand-all" type="button">Expand all</button>
+    <button class="btn small" id="reset-sort" type="button" hidden>Reset order</button>
+  </div>
+  <p class="note" id="order-note">Default order: urgent flagged accounts first, then other flagged accounts, then silent churn, then the rest. Lowest score first inside each group.</p>
+  <div class="card scroll">
+  <table id="acct-table">
     <thead><tr>
-      <th>Account</th><th>Health</th><th class="n">Renews in</th><th>Signal</th><th>Why</th><th>Next action</th>
+      <th aria-sort="none"><button type="button" data-sort="name">Account <span class="arr">↕</span></button></th>
+      <th aria-sort="none"><button type="button" data-sort="score">Health <span class="arr">↕</span></button></th>
+      <th class="n" aria-sort="none"><button type="button" data-sort="days">Renews in <span class="arr">↕</span></button></th>
+      <th>Signal</th><th>Why</th><th>Next action</th>
     </tr></thead>
     <tbody>
     {% for r in table %}
-      <tr{% if r.queued %} class="queued"{% endif %}>
-        <td><strong>{{ r.name }}</strong><div class="sub">{{ r.context }}</div></td>
+      <tr class="row{% if r.queued %} q{% endif %}" data-id="{{ r.id }}" data-i="{{ loop.index0 }}" data-name="{{ r.name | lower }}" data-score="{{ r.score }}" data-days="{{ r.days }}" data-groups="{{ r.groups | join(' ') }}" data-search="{{ (r.name ~ ' ' ~ r.context ~ ' ' ~ (r.flags | join(' ')) ~ ' ' ~ r.tier) | lower }}">
+        <td><button class="row-toggle" type="button" aria-expanded="false" aria-controls="d-{{ r.id }}"><span class="chev" aria-hidden="true">▸</span><span>{{ r.name }}<span class="sub">{{ r.context }}</span></span></button></td>
         <td style="white-space:nowrap"><span class="pill {{ r.tier }}">{{ r.tier | capitalize }}</span> <span class="num">{{ r.score }}</span></td>
         <td class="n">{{ r.days }} days</td>
-        <td>{% if r.flags %}{% for f in r.flags %}<span class="tag">{{ f }}</span>{% endfor %}{% else %}<span class="none">None</span>{% endif %}</td>
-        <td>{{ r.why }}</td>
-        <td>{{ r.action }}</td>
+        <td>{% if r.flag_items %}{% for f in r.flag_items %}<span class="tag" title="{{ f.rule }}">{{ f.label }}</span>{% endfor %}{% else %}<span class="none">None</span>{% endif %}</td>
+        <td data-c="why">{{ r.why }}</td>
+        <td data-c="action">{{ r.action }}</td>
+      </tr>
+      <tr class="detail" id="d-{{ r.id }}" data-for="{{ r.id }}" hidden>
+        <td colspan="6">
+          <div class="dgrid">
+            <div>
+              <h4>Score breakdown</h4>
+              <div class="parts">
+              {% for p in r.detail.parts %}
+                <div class="part"><span>{{ p.label }}</span><span class="track"><span class="fill{% if p.pct < 35 %} low{% elif p.pct < 65 %} mid{% endif %}" style="width:{{ p.pct }}%"></span></span><span class="num">{{ p.pts }}/{{ p.max }}</span></div>
+              {% endfor %}
+              </div>
+              <p class="chartcap" style="margin-top:12px">{{ r.detail.engineers }} engineers, {{ r.detail.seats }} seats, sponsor {{ r.detail.sponsor | lower }}. Renewal {{ r.detail.renewal_date }}. Licence {{ r.detail.licence }} a year. PR cycle time {{ r.detail.cycle_change }}.</p>
+            </div>
+            <div>
+              <h4>Seats active, 26 weeks</h4>
+              {{ r.detail.seat_chart }}
+              <p class="chartcap">Shaded: baseline weeks (left) and recent weeks (right).</p>
+              <h4>Median PR cycle time, hours</h4>
+              {{ r.detail.cycle_chart }}
+            </div>
+            <div>
+              <div class="dline"><b>Verify first</b>{{ r.detail.verify }}</div>
+              {% if r.detail.done_when %}<div class="dline"><b>Done when</b>{{ r.detail.done_when }}</div>{% endif %}
+              <ul class="dfacts">{% for f in r.detail.facts %}<li>{{ f }}</li>{% endfor %}</ul>
+              {% if r.detail.talk_track %}<p class="talk">{{ r.detail.talk_track }}</p>{% endif %}
+              <button class="btn small js-only" type="button" data-copy="{{ r.detail.brief }}">Copy account brief</button>
+            </div>
+          </div>
+        </td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  <div class="empty" id="empty" hidden>No account matches. Clear the search or pick another filter.</div>
   </div>
 </section>
 
-<section id="value">
-  <h2>Value audit: modelled capacity, not cash</h2>
-  <p class="lede">What faster pull request cycle time could be worth if it freed real engineering time, shown as a low to high range. The low case is the headline. The high case is upside, not a plan.</p>
-  <div class="kpis" style="grid-template-columns: repeat(3, 1fr);">
-    <div class="kpi"><div class="v">{{ summary.value_low_only }}</div><div class="l">low-case capacity value a year, {{ summary.n_measurable }} accounts with a measurable gain</div></div>
-    <div class="kpi"><div class="v">{{ summary.measured_licence }}</div><div class="l">licence cost for those same {{ summary.n_measurable }} accounts</div></div>
-    <div class="kpi"><div class="v">{{ summary.roi_low_portfolio }}</div><div class="l">low-case return on that licence, before any realisation haircut</div></div>
-  </div>
-  <p class="note">Range for the same accounts: {{ summary.value_low }} to {{ summary.value_high }} a year. The other {{ summary.n_accounts - summary.n_measurable }} accounts show no cycle-time gain above the noise threshold, so they count as zero value, not as a small positive number.{% if concentration %} One account, {{ concentration.name }}, makes up {{ concentration.share }} of the base-case total, so the portfolio figure leans on it.{% endif %}</p>
-  <div class="scroll">
-  <table>
-    <thead><tr>
-      <th>Account</th><th class="n">PR cycle time</th><th class="n">Capacity, FTE-equivalent</th>
-      <th class="n">Capacity value a year</th><th class="n">Licence</th><th class="n">ROI, low to high</th>
-    </tr></thead>
-    <tbody>
-    {% for v in value_rows %}
-      <tr>
-        <td><strong>{{ v.name }}</strong>{% if v.expansion %}<div class="sub">Expansion signal: +{{ v.expansion }} licence</div>{% endif %}</td>
-        {% if v.measurable %}
-        <td class="n">{{ v.cycle_change }}</td>
-        <td class="n">{{ v.fte }}</td>
-        <td class="n">{{ v.value }}<div class="sub">base {{ v.value_base }}</div></td>
-        <td class="n">{{ v.licence }}</td>
-        <td class="n">{{ v.roi }}<div class="sub">base {{ v.roi_base }}</div>{% if v.upper_bound %}<div class="warn">Above {{ method.roi_sanity }}x: read as an upper bound</div>{% endif %}</td>
-        {% else %}
-        <td class="n">{{ v.cycle_change }}</td>
-        <td class="n none" colspan="2">No measurable gain</td>
-        <td class="n">{{ v.licence }}</td>
-        <td class="n none">n/a</td>
-        {% endif %}
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  <p class="note">Expansion signals across {{ summary.n_expansion }} accounts add up to {{ summary.expansion_arr }} of extra annual licence. That is a pipeline hypothesis, not a forecast.</p>
+<section id="lab">
+  <p class="eyebrow">3 · Stress-test the value</p>
+  <h2>The value lab</h2>
+  <p class="lede">The model turns shorter PR cycle time into engineering capacity and then into euros. Change the assumptions and watch which accounts still pay for their licence. The low case is the headline.</p>
+  <div class="lab">
+    <form class="card controls js-only" id="controls" onsubmit="return false">
+      <fieldset>
+        <legend>Case</legend>
+        <div class="seg" role="radiogroup" aria-label="Sensitivity case">
+          <label><input type="radio" name="case" value="low" checked><span>Low</span></label>
+          <label><input type="radio" name="case" value="base"><span>Base</span></label>
+          <label><input type="radio" name="case" value="high"><span>High</span></label>
+        </div>
+      </fieldset>
+      <div class="ctl">
+        <div class="row"><label class="t" for="c-real">Share of the gain that is real</label><output id="o-real">100%</output></div>
+        <input id="c-real" type="range" min="10" max="100" step="5" value="100">
+        <p class="help">The haircut a CFO will apply. Freed time is not cash until it produces output.</p>
+      </div>
+      <div class="ctl">
+        <div class="row"><label class="t" for="c-factor">Hours saved per cycle hour cut</label><output id="o-factor"></output></div>
+        <input id="c-factor" type="range" min="0.05" max="0.40" step="0.01">
+        <p class="help">The model's weakest assumption. Elapsed time is not labour.</p>
+      </div>
+      <div class="ctl">
+        <div class="row"><label class="t" for="c-loaded">Loaded cost per engineer</label><output id="o-loaded"></output></div>
+        <input id="c-loaded" type="range" min="60000" max="160000" step="5000">
+        <p class="help">Salary plus overhead, per year.</p>
+      </div>
+      <div class="ctl">
+        <span class="t" style="font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">Presets</span>
+        <div class="presets">
+          <button class="btn small" type="button" data-preset="model">As modelled</button>
+          <button class="btn small" type="button" data-preset="cfo">Skeptical CFO</button>
+          <button class="btn small" type="button" data-preset="upside">Upside</button>
+        </div>
+      </div>
+      <button class="btn small" type="button" id="share">Copy link to this scenario</button>
+    </form>
 
-  <h2 style="font-size:1.05rem">Talk tracks for the accounts that matter</h2>
-  <p class="note">One short script per account with a value story or an open intervention. Open one to read it.</p>
-  {% for t in talk_tracks %}
-  <details>
-    <summary>{{ t.name }}{% if t.queued %} <span class="tag">in the action queue</span>{% endif %}</summary>
-    <p>{{ t.text }}</p>
-  </details>
-  {% endfor %}
+    <div class="labout">
+      <div class="card verdict" id="verdict" aria-live="polite">{{ summary.n_break_even_low }} of {{ summary.n_measurable }} accounts with a measurable gain clear break-even in the low case.</div>
+      <div class="kpi3">
+        <div class="card kpi"><div class="v" id="k-value">{{ summary.value_low_only }}</div><div class="l" id="k-value-l">low-case capacity value a year, {{ summary.n_measurable }} accounts with a measurable gain</div></div>
+        <div class="card kpi"><div class="v" id="k-lic">{{ summary.measured_licence }}</div><div class="l">licence cost for those same accounts</div></div>
+        <div class="card kpi"><div class="v" id="k-roi">{{ summary.roi_low_portfolio }}</div><div class="l">portfolio return on that licence, before any other cost</div></div>
+      </div>
+      <div class="card roi-chart js-only" id="roi-chart" aria-label="Return on licence by account"></div>
+      <p class="note">{{ summary.n_accounts - summary.n_measurable }} accounts show no cycle-time gain above the noise threshold, so they count as zero value, not as a small positive number.{% if concentration %} One account, {{ concentration.name }}, makes up {{ concentration.share }} of the base-case total, so the portfolio figure leans on it.{% endif %} Expansion signals across {{ summary.n_expansion }} accounts add {{ summary.expansion_arr }} of extra annual licence. That is a pipeline hypothesis, not a forecast.</p>
+      <div class="card scroll">
+        <table id="value-table">
+          <thead><tr>
+            <th>Account</th><th class="n">PR cycle time</th><th class="n">Capacity, FTE-equivalent</th>
+            <th class="n">Capacity value a year</th><th class="n">Licence</th><th class="n">ROI</th>
+            <th class="n" title="The share of the modelled gain that must be real for the account to cover its licence">Break-even share</th>
+          </tr></thead>
+          <tbody>
+          {% for v in value_rows %}
+            <tr data-vid="{{ v.id }}">
+              <td><strong>{{ v.name }}</strong>{% if v.expansion %}<span class="sub">Expansion +{{ v.expansion }}</span>{% endif %}</td>
+              <td class="n">{{ v.cycle_change }}</td>
+              {% if v.measurable %}
+              <td class="n"><span data-c="fte">{{ v.fte_low }}</span><span class="sub rng" data-c="fte-r">{{ v.fte }}</span></td>
+              <td class="n"><span data-c="value">{{ v.value_low }}</span><span class="sub rng" data-c="value-r">{{ v.value }}</span></td>
+              <td class="n">{{ v.licence }}</td>
+              <td class="n"><span data-c="roi">{{ v.roi_low }}</span><span class="sub rng" data-c="roi-r">{{ v.roi }}</span><span class="warn" data-c="warn"{% if not v.upper_bound %} hidden{% endif %}>Base above {{ method.roi_sanity }}x: read as an upper bound</span></td>
+              <td class="n" data-c="be">{{ v.breakeven }}</td>
+              {% else %}
+              <td class="n none" colspan="2">No measurable gain</td>
+              <td class="n">{{ v.licence }}</td>
+              <td class="n none">n/a</td>
+              <td class="n none">n/a</td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section id="cannot">
+  <p class="eyebrow">Read this before you quote a number</p>
   <h2>What this report cannot prove</h2>
-  <div class="cannot">
+  <div class="card cannot">
     <ul>
-      <li><strong>PR cycle time is elapsed time, not labour.</strong> A shorter cycle can come from less waiting or faster review. It does not mean the same fraction fewer hours of engineering work. The model converts it to hours with a stated factor ({{ method.hours_factor }}) and a cap ({{ method.max_hours }} hours per user per week).</li>
+      <li><strong>PR cycle time is elapsed time, not labour.</strong> A shorter cycle can come from less waiting or faster review. It does not mean the same fraction fewer hours of engineering work. The model converts it to hours with a stated factor ({{ method.hours_factor }}) and a cap ({{ method.max_hours }} hours per user per week). The value lab lets you change the factor.</li>
       <li><strong>FTE-equivalent is capacity, not saving.</strong> Freed time only turns into money if it produces more output, avoids a hire or cuts spend. Nothing here shows that. Read the euro figures as an upper limit on value, not as cash.</li>
-      <li><strong>No attribution.</strong> The synthetic data has no control group. In a real account, a reorg, a tooling change or a quiet quarter could move cycle time too. Credit to the assistant needs a baseline and a haircut, and this model applies neither.</li>
+      <li><strong>No attribution.</strong> The synthetic data has no control group. In a real account, a reorg, a tooling change or a quiet quarter could move cycle time too. Credit to the assistant needs a baseline and a haircut. The model applies neither, so the lab adds the haircut as a slider.</li>
       <li><strong>Flags are signals.</strong> Each one is a prompt to check with the account team, and each action card says what to verify first. None of them is a probability of churn.</li>
       <li><strong>The data is invented.</strong> Fifteen made-up accounts, one generator, one seed. The point of the demo is the logic and the way it is reported, not the numbers.</li>
     </ul>
@@ -258,6 +580,7 @@
 </section>
 
 <section id="method">
+  <p class="eyebrow">Under the hood</p>
   <h2>Method</h2>
   <p class="lede">Every threshold below is read from <code>config.yaml</code> when the report is built.</p>
   <div class="method">
@@ -286,14 +609,327 @@
       <dd>Low is {{ method.sens_low }}x and high is {{ method.sens_high }}x the base case. ROI is value divided by licence cost at each point. A base ROI above {{ method.roi_sanity }}x is marked as an upper bound.</dd>
       <dt>Licence cost</dt>
       <dd>Seats purchased × ${{ method.seat_price }} a month, converted at {{ method.fx }} USD to EUR. Public list price for a team seat. Enterprise pricing is quote-based, so treat it as a stand-in.</dd>
+      <dt>The value lab</dt>
+      <dd>Rescales each account's modelled value by the change in factor, loaded cost and real share. It reuses the audit's own numbers, so "As modelled" matches the table exactly.</dd>
     </dl>
   </div>
 </section>
 
-<footer>
-  Synthetic data. Modelled estimate of capacity, not measured time saved. Not investment, hiring or pricing advice. Built from the CSVs in <code>data/</code> by <code>python -m src.build_report</code>.
+<footer class="end">
+  Synthetic data. Modelled estimate of capacity, not measured time saved. Not investment, hiring or pricing advice. Built from the CSVs in <code>data/</code> by <code>python -m src.build_report</code>. One self-contained file: the script below is the only code, and it loads nothing from the web.
 </footer>
 
 </main>
+<div id="tip" role="tooltip" hidden></div>
+
+<script type="application/json" id="report-data">{{ data | tojson }}</script>
+{% raw %}
+<script>
+(function () {
+  'use strict';
+  var DATA = JSON.parse(document.getElementById('report-data').textContent);
+  document.documentElement.classList.add('js');
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /*CALC-START*/
+  var CASES = ['low', 'base', 'high'];
+  function fmtEur(v) {
+    if (v <= 0) return '€0';
+    if (v >= 1e6) return '€' + (v / 1e6).toFixed(1) + 'M';
+    return '€' + Math.round(v / 1000).toLocaleString('en-US') + 'k';
+  }
+  function fmtX(v) { return v.toFixed(1) + 'x'; }
+  function fmtFte(v) { return v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('en-US'); }
+  function calc(a, p) {
+    var hours = a.measurable ? Math.min(p.cap, (a.baseline_h - a.recent_h) * p.factor) : 0;
+    var ratio = a.hours_default > 0 ? hours / a.hours_default : 0;
+    var loadedRatio = p.loaded / p.loaded_default;
+    var out = {};
+    CASES.forEach(function (c) {
+      var s = p.sens[c];
+      var value = a.value_base * ratio * loadedRatio * s * p.real;
+      out[c] = { fte: a.fte_base * ratio * s * p.real, value: value, roi: value / a.licence };
+    });
+    var full = a.value_base * ratio * loadedRatio * p.sens[p.case_];
+    out.breakeven = full > 0 ? a.licence / full : Infinity;
+    return out;
+  }
+  function fmtBreakeven(b) { return b >= 1 ? 'never' : Math.round(b * 100) + '%'; }
+  /*CALC-END*/
+
+  /* ---------- theme ---------- */
+  var root = document.documentElement;
+  try { var st = localStorage.getItem('a2r-theme'); if (st) root.setAttribute('data-theme', st); } catch (e) {}
+  $('#theme').addEventListener('click', function () {
+    var cur = root.getAttribute('data-theme') ||
+      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('a2r-theme', next); } catch (e) {}
+  });
+
+  /* ---------- scrollspy ---------- */
+  var links = $$('[data-spy]');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) {
+        if (en.isIntersecting) {
+          links.forEach(function (l) {
+            l.setAttribute('aria-current', l.getAttribute('data-spy') === en.target.id ? 'true' : 'false');
+          });
+        }
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    links.forEach(function (l) { var s = document.getElementById(l.getAttribute('data-spy')); if (s) io.observe(s); });
+  }
+
+  /* ---------- tooltip ---------- */
+  var tip = $('#tip');
+  function showTip(text, x, y) {
+    tip.textContent = text; tip.hidden = false;
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 14)) + 'px';
+    tip.style.top = Math.max(8, y - h - 12) + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+
+  /* ---------- copy ---------- */
+  function copyText(text, btn) {
+    var done = function () {
+      var old = btn.textContent; btn.textContent = 'Copied';
+      setTimeout(function () { btn.textContent = old; }, 1500);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]');
+    if (b) { e.stopPropagation(); copyText(b.getAttribute('data-copy'), b); }
+  });
+
+  /* ---------- accounts table ---------- */
+  var tbody = $('#acct-table tbody');
+  var rows = $$('tr.row', tbody);
+  var byId = {};
+  rows.forEach(function (r) { byId[r.dataset.id] = r; });
+  function detailOf(r) { return document.getElementById('d-' + r.dataset.id); }
+  var group = 'all';
+  function applyFilter() {
+    var q = $('#q').value.trim().toLowerCase(), shown = 0;
+    rows.forEach(function (r) {
+      var ok = (group === 'all' || r.dataset.groups.split(' ').indexOf(group) > -1) &&
+               (!q || r.dataset.search.indexOf(q) > -1);
+      r.hidden = !ok;
+      detailOf(r).hidden = !ok || !r.classList.contains('open');
+      if (ok) shown++;
+    });
+    $('#empty').hidden = shown > 0;
+  }
+  function setOpen(r, open) {
+    r.classList.toggle('open', open);
+    $('.row-toggle', r).setAttribute('aria-expanded', open ? 'true' : 'false');
+    detailOf(r).hidden = !open || r.hidden;
+  }
+  tbody.addEventListener('click', function (e) {
+    if (e.target.closest('[data-copy]')) return;
+    var r = e.target.closest('tr.row');
+    if (r) setOpen(r, !r.classList.contains('open'));
+  });
+  $$('#chips .chip').forEach(function (c) {
+    c.addEventListener('click', function () {
+      group = c.dataset.g;
+      $$('#chips .chip').forEach(function (o) { o.setAttribute('aria-pressed', o === c ? 'true' : 'false'); });
+      applyFilter();
+    });
+  });
+  $('#q').addEventListener('input', applyFilter);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && !/input|textarea/i.test(document.activeElement.tagName)) {
+      e.preventDefault(); $('#q').focus();
+    }
+  });
+  var allOpen = false;
+  $('#expand-all').addEventListener('click', function () {
+    allOpen = !allOpen;
+    rows.forEach(function (r) { if (!r.hidden) setOpen(r, allOpen); });
+    this.textContent = allOpen ? 'Collapse all' : 'Expand all';
+  });
+  var sortKey = null, sortDir = 1;
+  function sortRows() {
+    var ordered = rows.slice();
+    if (sortKey) {
+      ordered.sort(function (a, b) {
+        var x = a.dataset[sortKey], y = b.dataset[sortKey];
+        if (sortKey !== 'name') { x = +x; y = +y; }
+        return (x < y ? -1 : x > y ? 1 : 0) * sortDir || (a.dataset.i - b.dataset.i);
+      });
+    } else {
+      ordered.sort(function (a, b) { return a.dataset.i - b.dataset.i; });
+    }
+    ordered.forEach(function (r) { tbody.appendChild(r); tbody.appendChild(detailOf(r)); });
+    $$('#acct-table th[aria-sort]').forEach(function (th) {
+      var k = $('button', th) && $('button', th).dataset.sort;
+      th.setAttribute('aria-sort', k && k === sortKey ? (sortDir === 1 ? 'ascending' : 'descending') : 'none');
+      var arr = $('.arr', th); if (arr) arr.textContent = k && k === sortKey ? (sortDir === 1 ? '↑' : '↓') : '↕';
+    });
+    $('#reset-sort').hidden = !sortKey;
+    $('#order-note').hidden = !!sortKey;
+  }
+  $$('#acct-table th button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.dataset.sort;
+      if (sortKey === k) { sortDir = -sortDir; } else { sortKey = k; sortDir = k === 'name' ? 1 : (k === 'score' ? 1 : 1); }
+      sortRows();
+    });
+  });
+  $('#reset-sort').addEventListener('click', function () { sortKey = null; sortDir = 1; sortRows(); });
+
+  /* ---------- radar ---------- */
+  var pts = $$('#radar .pt');
+  var selected = null;
+  function ptOf(id) { return $('#radar .pt[data-id="' + id + '"]'); }
+  function acct(id) { return DATA.accounts.filter(function (a) { return a.id === id; })[0]; }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function select(id) {
+    selected = id;
+    pts.forEach(function (p) { p.classList.toggle('sel', p.dataset.id === id); });
+    var a = acct(id), row = byId[id];
+    var why = $('[data-c="why"]', row).textContent, action = $('[data-c="action"]', row).textContent;
+    var flags = a.flags.length ? $$('.tag', row).map(function (t) { return '<span class="tag">' + esc(t.textContent) + '</span>'; }).join('') : '<span class="none">No flag raised</span>';
+    $('#selcard').innerHTML =
+      '<h3>' + esc(a.name) + '</h3>' +
+      '<p class="meta"><span class="pill ' + a.tier + '">' + a.tier.charAt(0).toUpperCase() + a.tier.slice(1) + ' ' + a.score + '</span> ' +
+      'renews in ' + a.days + ' days · ' + fmtEur(a.licence) + ' licence</p>' +
+      '<div>' + flags + '</div>' +
+      '<dl><dt>Signal</dt><dd>' + esc(why) + '</dd><dt>Next action</dt><dd>' + esc(action) + '</dd></dl>' +
+      '<p style="margin:14px 0 0"><button class="btn primary small" type="button" id="sel-open">Open the full detail</button></p>';
+    $('#sel-open').addEventListener('click', function () { openRow(id); });
+  }
+  function openRow(id) {
+    var row = byId[id];
+    if (row.hidden) { group = 'all'; $('#q').value = ''; $$('#chips .chip').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.g === 'all' ? 'true' : 'false'); }); applyFilter(); }
+    setOpen(row, true);
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+  }
+  pts.forEach(function (p) {
+    p.addEventListener('mouseenter', function (e) { showTip(p.dataset.tip, e.clientX, e.clientY); });
+    p.addEventListener('mousemove', function (e) { showTip(p.dataset.tip, e.clientX, e.clientY); });
+    p.addEventListener('mouseleave', hideTip);
+    p.addEventListener('blur', hideTip);
+    p.addEventListener('click', function () { select(p.dataset.id); });
+    p.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(p.dataset.id); } });
+  });
+  $$('.qcard').forEach(function (c) {
+    c.addEventListener('mouseenter', function () { var p = ptOf(c.dataset.id); if (p) p.classList.add('hl'); });
+    c.addEventListener('mouseleave', function () { var p = ptOf(c.dataset.id); if (p) p.classList.remove('hl'); });
+  });
+  $$('[data-open]').forEach(function (b) { b.addEventListener('click', function () { select(b.dataset.open); openRow(b.dataset.open); }); });
+  var first = DATA.accounts.filter(function (a) { return a.queue_rank === 1; })[0];
+  if (first) select(first.id);
+
+  /* ---------- value lab ---------- */
+  var P = DATA.params;
+  var DEF = { case_: 'low', real: 100, factor: P.factor, loaded: P.loaded };
+  var PRESETS = {
+    model: DEF,
+    cfo: { case_: 'low', real: 50, factor: 0.10, loaded: P.loaded },
+    upside: { case_: 'high', real: 100, factor: 0.20, loaded: P.loaded }
+  };
+  var cReal = $('#c-real'), cFactor = $('#c-factor'), cLoaded = $('#c-loaded');
+  cFactor.value = P.factor; cLoaded.value = P.loaded;
+  function state() {
+    var c = $('input[name=case]:checked').value;
+    return { case_: c, real: +cReal.value, factor: +cFactor.value, loaded: +cLoaded.value };
+  }
+  function setState(s) {
+    $$('input[name=case]').forEach(function (i) { i.checked = i.value === s.case_; });
+    cReal.value = s.real; cFactor.value = s.factor; cLoaded.value = s.loaded;
+    update();
+  }
+  function params(s) {
+    return { cap: P.cap, factor: s.factor, loaded: s.loaded, loaded_default: P.loaded, sens: P.sens, real: s.real / 100, case_: s.case_ };
+  }
+  var measured = DATA.accounts.filter(function (a) { return a.measurable; });
+  function niceMax(v) {
+    var steps = [2, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200];
+    for (var i = 0; i < steps.length; i++) if (steps[i] >= v * 1.05) return steps[i];
+    return Math.ceil(v * 1.05);
+  }
+  function drawChart(res, s) {
+    var maxRoi = Math.max.apply(null, measured.map(function (a) { return res[a.id].high.roi; }).concat([1.5]));
+    var max = niceMax(maxRoi);
+    var pos = function (v) { return Math.min(100, Math.max(0, v / max * 100)); };
+    var list = measured.slice().sort(function (a, b) { return res[b.id][s.case_].roi - res[a.id][s.case_].roi; });
+    var step = max <= 5 ? 1 : max <= 12 ? 2 : max <= 30 ? 5 : 10, ticks = '';
+    for (var t = 0; t <= max; t += step) ticks += '<span style="left:' + pos(t) + '%">' + t + 'x</span>';
+    var html = '<h3>Return on licence, by account</h3><p class="note" style="margin:0 0 8px">Bar: low to high case. Tick: base case. Circle: the selected case. Solid line: break-even, 1x. Dashed line: ' + P.roi_sanity + 'x, above which a return is read as an upper bound.</p>';
+    list.forEach(function (a) {
+      var r = res[a.id], lo = r.low.roi, hi = r.high.roi;
+      var cls = lo >= 1 ? 'ok' : (hi >= 1 ? 'mid' : 'bad');
+      html += '<div class="rrow"><span class="nm" title="' + esc(a.name) + '">' + esc(a.name) + '</span>' +
+        '<div class="rtrack"><span class="rline" style="left:' + pos(1) + '%"></span>' +
+        (P.roi_sanity < max ? '<span class="rline s" style="left:' + pos(P.roi_sanity) + '%"></span>' : '') +
+        '<span class="rbar ' + cls + '" style="left:' + pos(lo) + '%;width:' + Math.max(0.6, pos(hi) - pos(lo)) + '%"></span>' +
+        '<span class="rbase" style="left:' + pos(r.base.roi) + '%"></span>' +
+        '<span class="rsel" style="left:' + pos(r[s.case_].roi) + '%"></span></div>' +
+        '<span class="rval">' + fmtX(r[s.case_].roi) + '</span></div>';
+    });
+    html += '<div class="raxis"><div></div><div>' + ticks + '</div><div></div></div>' +
+      '<div class="chart-legend"><span><i style="background:var(--green)"></i>Low case clears break-even</span>' +
+      '<span><i style="background:var(--amber)"></i>Only the base or high case does</span>' +
+      '<span><i style="background:var(--red)"></i>No case does</span></div>';
+    $('#roi-chart').innerHTML = html;
+  }
+  var CASE_NAME = { low: 'low', base: 'base', high: 'high' };
+  function update() {
+    var s = state(), p = params(s), res = {};
+    DATA.accounts.forEach(function (a) { res[a.id] = calc(a, p); });
+    $('#o-real').textContent = s.real + '%';
+    $('#o-factor').textContent = s.factor.toFixed(2);
+    $('#o-loaded').textContent = '€' + Math.round(s.loaded / 1000) + 'k';
+    $$('#value-table tr[data-vid]').forEach(function (tr) {
+      var r = res[tr.dataset.vid], a = acct(tr.dataset.vid);
+      if (!a.measurable) return;
+      var sel = r[s.case_];
+      $('[data-c=fte]', tr).textContent = fmtFte(sel.fte);
+      $('[data-c=fte-r]', tr).textContent = fmtFte(r.low.fte) + ' to ' + fmtFte(r.high.fte);
+      $('[data-c=value]', tr).textContent = fmtEur(sel.value);
+      $('[data-c=value-r]', tr).textContent = fmtEur(r.low.value) + ' to ' + fmtEur(r.high.value);
+      $('[data-c=roi]', tr).textContent = fmtX(sel.roi);
+      $('[data-c=roi-r]', tr).textContent = fmtX(r.low.roi) + ' to ' + fmtX(r.high.roi);
+      $('[data-c=warn]', tr).hidden = !(r.base.roi > P.roi_sanity);
+      $('[data-c=be]', tr).textContent = fmtBreakeven(r.breakeven);
+    });
+    var val = 0, lic = 0, ok = 0;
+    measured.forEach(function (a) { val += res[a.id][s.case_].value; lic += a.licence; if (res[a.id][s.case_].roi >= 1) ok++; });
+    $('#k-value').textContent = fmtEur(val);
+    $('#k-value-l').textContent = CASE_NAME[s.case_] + '-case capacity value a year, ' + measured.length + ' accounts with a measurable gain';
+    $('#k-lic').textContent = fmtEur(lic);
+    $('#k-roi').textContent = lic > 0 ? fmtX(val / lic) : 'n/a';
+    var changed = s.real !== DEF.real || s.factor !== DEF.factor || s.loaded !== DEF.loaded;
+    $('#verdict').innerHTML = '<strong>' + ok + ' of ' + measured.length + '</strong> accounts with a measurable gain clear break-even in the ' +
+      CASE_NAME[s.case_] + ' case' + (changed ? ' with these assumptions: ' + s.real + '% of the gain real, ' + s.factor.toFixed(2) + ' hours per cycle hour, ' + '€' + Math.round(s.loaded / 1000) + 'k per engineer' : '') + '. Portfolio return: <strong>' + (lic > 0 ? fmtX(val / lic) : 'n/a') + '</strong>.';
+    drawChart(res, s);
+    var same = s.case_ === DEF.case_ && !changed;
+    try { history.replaceState(null, '', same ? location.pathname + location.search : '#s=' + [s.case_, s.real, s.factor, s.loaded].join(',')); } catch (e) {}
+  }
+  $$('#controls input').forEach(function (i) { i.addEventListener('input', update); i.addEventListener('change', update); });
+  $$('[data-preset]').forEach(function (b) { b.addEventListener('click', function () { setState(PRESETS[b.dataset.preset]); }); });
+  $('#share').addEventListener('click', function () { copyText(location.href, this); });
+  var m = /^#s=(low|base|high),(\d+),([\d.]+),(\d+)$/.exec(location.hash);
+  if (m) { setState({ case_: m[1], real: +m[2], factor: +m[3], loaded: +m[4] }); } else { update(); }
+})();
+</script>
+{% endraw %}
 </body>
 </html>

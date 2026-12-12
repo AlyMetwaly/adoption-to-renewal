@@ -55,6 +55,21 @@ These rules are in `src/build_report.py`, not in the model.
 - **Talk tracks.** Only for accounts with a measurable gain or a place in the queue. They are collapsed by default.
 - **Rounding.** Euros to the nearest thousand, ROI to one decimal, FTE to one decimal below 10.
 
+## The interactive parts
+
+The page is progressive. Without JavaScript you still get the radar, the queue, every table and the detail rows, all rendered by the builder. The script adds behaviour on top and loads nothing from the web.
+
+- **Radar.** Plotted from the scores: days to renewal across, health score up, bubble area from licence cost. Queued accounts are ringed and named.
+- **Explorer.** Filters and search only hide rows. Sorting reorders them. Nothing is recalculated.
+- **Value lab.** For each account the script computes a ratio from the three sliders and multiplies the audit's base value by it:
+  - hours ratio = min(cap, cycle hours cut × factor) ÷ the same quantity at the configured factor
+  - loaded ratio = loaded cost ÷ configured loaded cost
+  - value = base value × hours ratio × loaded ratio × sensitivity × real share
+  - ROI = value ÷ licence cost
+  - break-even share = licence cost ÷ the value at a real share of 100%
+  Because every ratio is 1 at the configured settings, "As modelled" reproduces the audit. A test runs this code in Node and compares it with the Python numbers, and rebuilds the audit formula from scratch for a changed setting.
+- **Scenario link.** The settings are written to the URL hash, so a link reopens the same scenario.
+
 ## Known limits
 
 - One generator, one seed, 15 accounts.

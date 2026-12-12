@@ -12,11 +12,13 @@ Nothing is recomputed here except roll-ups (sums, counts, ranks).
 from __future__ import annotations
 
 import argparse
+import math
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
 
 from src.config import load_config
 
@@ -68,8 +70,60 @@ def fmt_x(value: float) -> str:
     return f"{value:.1f}x"
 
 
+def roi_of(row: pd.Series, case: str) -> float:
+    """ROI from the unrounded euro value, not from the two-decimal CSV column."""
+    licence = float(row["licence_cost_eur"])
+    return float(row[f"value_eur_{case}"]) / licence if licence else 0.0
+
+
 def fmt_fte(value: float) -> str:
     return f"{value:.1f}" if value < 10 else f"{round(value):,}"
+
+
+def spark(
+    values: list[float],
+    fmt: str,
+    window: int = 4,
+    width: int = 240,
+    height: int = 64,
+) -> Markup:
+    """Inline SVG line chart. The first and last `window` weeks are shaded."""
+    if len(values) < 2:
+        return Markup("")
+    pad_l, pad_r, pad_t, pad_b = 4, 4, 8, 14
+    lo, hi = min(values), max(values)
+    span = (hi - lo) or 1.0
+    lo -= span * 0.1
+    hi += span * 0.1
+    n = len(values)
+
+    def px(i: int) -> float:
+        return pad_l + (width - pad_l - pad_r) * i / (n - 1)
+
+    def py(v: float) -> float:
+        return pad_t + (height - pad_t - pad_b) * (1 - (v - lo) / (hi - lo))
+
+    pts = " ".join(f"{px(i):.1f},{py(v):.1f}" for i, v in enumerate(values))
+    area = f"{px(0):.1f},{height - pad_b} {pts} {px(n - 1):.1f},{height - pad_b}"
+    base_w = px(window - 1) - px(0)
+    rec_x = px(n - window)
+    rec_w = px(n - 1) - rec_x
+    first, last = values[0], values[-1]
+    svg = (
+        f'<svg class="spark" viewBox="0 0 {width} {height}" role="img" '
+        f'aria-label="Weekly trend, {fmt.format(first)} to {fmt.format(last)}">'
+        f'<rect class="band" x="{px(0):.1f}" y="{pad_t}" width="{base_w:.1f}" '
+        f'height="{height - pad_t - pad_b}"/>'
+        f'<rect class="band" x="{rec_x:.1f}" y="{pad_t}" width="{rec_w:.1f}" '
+        f'height="{height - pad_t - pad_b}"/>'
+        f'<polygon class="area" points="{area}"/>'
+        f'<polyline class="line" points="{pts}"/>'
+        f'<circle class="dot" cx="{px(n - 1):.1f}" cy="{py(last):.1f}" r="3"/>'
+        f'<text class="lbl" x="{px(0):.1f}" y="{height - 2}">{fmt.format(first)}</text>'
+        f'<text class="lbl end" x="{px(n - 1):.1f}" y="{height - 2}">{fmt.format(last)}</text>'
+        "</svg>"
+    )
+    return Markup(svg)
 
 
 def _flags_of(raw: Any) -> list[str]:
@@ -133,6 +187,11 @@ def _queue_item(row: pd.Series, rank: int, qbr_stale_days: int) -> dict[str, Any
         "licence": fmt_eur(row["licence_cost_eur"]),
         "urgency": _urgency(int(row["days_to_renewal"])),
         "flags": [FLAG_LABEL[f] for f in row["flag_list"]],
+        "flag_items": [
+            {"label": FLAG_LABEL[f], "rule": FLAG_RULE[f]} for f in row["flag_list"]
+        ],
+        "id": row["account_id"],
+        "brief": "",
         "signal": row["top_why"],
         "action": row["top_next_action"],
         "verify": VERIFY.get(flag, ""),
@@ -155,11 +214,200 @@ def _sort_key(row: pd.Series, window: int) -> tuple[int, float]:
     return (bucket, float(row["score"]))
 
 
+PART_LABEL = {
+    "breadth": "Breadth",
+    "depth": "Depth",
+    "outcome": "Outcome",
+    "quality": "Quality",
+    "relationship": "Relationship",
+}
+
+FLAG_RULE = {
+    "renewal_at_risk": "Red tier with a renewal inside the window.",
+    "competitive_risk": "Evaluating an alternative with a renewal inside the window.",
+    "champion_risk": "Seat breadth fell sharply, or the executive sponsor is not engaged.",
+    "silent_churn": "Seats look busy, but depth of use and PR cycle time are flat.",
+    "expansion_signal": "Strong adoption or many engineers per seat, outside the red tier.",
+}
+
+
+def _flag_key(raw: Any) -> str:
+    return raw if isinstance(raw, str) and raw else ""
+
+
+def _groups(row: pd.Series, queued: bool) -> list[str]:
+    flags = row["flag_list"]
+    groups = []
+    if queued:
+        groups.append("queue")
+    if any(f in RISK_FLAGS for f in flags):
+        groups.append("risk")
+    if "silent_churn" in flags:
+        groups.append("silent")
+    if "expansion_signal" in flags:
+        groups.append("expansion")
+    if not flags:
+        groups.append("steady")
+    return groups
+
+
+def _detail(
+    row: pd.Series,
+    telemetry: pd.DataFrame | None,
+    weights: dict[str, float],
+    qbr_stale: int,
+) -> dict[str, Any]:
+    flag = _flag_key(row["top_flag"])
+    seats = int(row["seats_purchased"])
+    seat_chart: Markup | str = ""
+    cycle_chart: Markup | str = ""
+    if telemetry is not None:
+        t = telemetry[telemetry["account_id"] == row["account_id"]].sort_values("week_index")
+        seat_chart = spark([float(x) / seats for x in t["weekly_active_users"]], "{:.0%}")
+        cycle_chart = spark([float(x) for x in t["median_pr_cycle_hours"]], "{:.0f}h")
+    parts = [
+        {
+            "label": PART_LABEL[k],
+            "pts": round(float(row[f"{k}_pts"]), 1),
+            "max": weights[k],
+            "pct": round(100 * float(row[f"{k}_pts"]) / weights[k]),
+        }
+        for k in PART_LABEL
+    ]
+    facts = _facts(row, qbr_stale)
+    verify = VERIFY.get(flag, "No flag raised. Keep the regular QBR rhythm.")
+    done = DONE_WHEN.get(flag, "")
+    brief_lines = [
+        f"{row['name']} ({row['industry']}, {row['region']}): {str(row['tier']).capitalize()} {round(row['score'])}, "
+        f"renews in {int(row['days_to_renewal'])} days, licence {fmt_eur(row['licence_cost_eur'])}",
+        f"Signal: {row['top_why'] if isinstance(row['top_why'], str) else 'none'}",
+        f"Action: {row['top_next_action'] if isinstance(row['top_next_action'], str) else 'Keep the regular QBR rhythm.'}",
+        f"Verify first: {verify}",
+    ]
+    if done:
+        brief_lines.append(f"Done when: {done}")
+    brief_lines.append("Facts: " + "; ".join(facts))
+    return {
+        "parts": parts,
+        "seat_chart": seat_chart,
+        "cycle_chart": cycle_chart,
+        "facts": facts,
+        "verify": verify,
+        "done_when": done,
+        "flag_rules": [
+            {"label": FLAG_LABEL[f], "rule": FLAG_RULE[f]} for f in row["flag_list"]
+        ],
+        "talk_track": row["cfo_talk_track"] if isinstance(row["cfo_talk_track"], str) else "",
+        "brief": "\n".join(brief_lines),
+        "licence": fmt_eur(row["licence_cost_eur"]),
+        "sponsor": "Engaged" if bool(row["sponsor_engaged"]) else "Not engaged",
+        "seats": f"{seats:,}",
+        "engineers": f"{int(row['engineers']):,}",
+        "renewal_date": row["renewal_date"],
+        "cycle_change": f"{abs(row['cycle_change']):.0%} {'shorter' if row['cycle_change'] < 0 else 'longer'}",
+    }
+
+
+def _account_json(row: pd.Series, config: dict[str, Any], queue_rank: int | None) -> dict[str, Any]:
+    ve = config["value_audit"]
+    measurable = bool(row["measurable_gain"])
+    diff = float(row["baseline_cycle_hours"]) - float(row["recent_cycle_hours"])
+    hours_default = (
+        min(float(ve["max_hours_saved_per_week"]), diff * float(ve["hours_saved_factor"]))
+        if measurable
+        else 0.0
+    )
+    return {
+        "id": str(row["account_id"]),
+        "name": str(row["name"]),
+        "tier": str(row["tier"]),
+        "score": round(float(row["score"])),
+        "days": int(row["days_to_renewal"]),
+        "flags": list(row["flag_list"]),
+        "queue_rank": queue_rank,
+        "licence": float(row["licence_cost_eur"]),
+        "measurable": measurable,
+        "baseline_h": float(row["baseline_cycle_hours"]),
+        "recent_h": float(row["recent_cycle_hours"]),
+        "hours_default": hours_default,
+        "fte_base": float(row["fte_unlocked_base"]),
+        "value_base": float(row["value_eur_base"]),
+    }
+
+
+def _radar(df: pd.DataFrame, queue_ids: set[str], config: dict[str, Any], window: int) -> dict[str, Any]:
+    width, height = 760, 430
+    ml, mr, mt, mb = 58, 24, 40, 54
+    max_days = max(30, int(math.ceil(float(df["days_to_renewal"].max()) / 30.0) * 30))
+    pw, ph = width - ml - mr, height - mt - mb
+    max_lic = float(df["licence_cost_eur"].max())
+
+    def x_of(days: float) -> float:
+        return ml + pw * days / max_days
+
+    def y_of(score: float) -> float:
+        return mt + ph * (1 - score / 100.0)
+
+    pts = []
+    for _, r in df.sort_values("licence_cost_eur", ascending=False).iterrows():
+        radius = 6 + 18 * math.sqrt(float(r["licence_cost_eur"]) / max_lic)
+        pts.append(
+            {
+                "id": r["account_id"],
+                "name": r["name"],
+                "tier": r["tier"],
+                "cx": round(x_of(float(r["days_to_renewal"])), 1),
+                "cy": round(y_of(float(r["score"])), 1),
+                "r": round(radius, 1),
+                "queued": r["account_id"] in queue_ids,
+                "flagged": bool(r["flag_list"]),
+                "tip": (
+                    f"{r['name']}: {str(r['tier']).capitalize()} {round(r['score'])}, "
+                    f"renews in {int(r['days_to_renewal'])} days, {fmt_eur(r['licence_cost_eur'])} licence"
+                    + (
+                        ", " + ", ".join(FLAG_LABEL[f].lower() for f in r["flag_list"])
+                        if r["flag_list"]
+                        else ""
+                    )
+                ),
+            }
+        )
+    # Label the queued bubbles, alternating above and below so neighbours do not collide.
+    queued_pts = sorted((p for p in pts if p["queued"]), key=lambda p: p["cx"])
+    for i, p in enumerate(queued_pts):
+        above = i % 2 == 0
+        p["label_x"] = p["cx"]
+        p["label_y"] = round(p["cy"] - p["r"] - 7 if above else p["cy"] + p["r"] + 15, 1)
+    tiers = config["scoring"]["tiers"]
+    return {
+        "w": width,
+        "h": height,
+        "ml": ml,
+        "mt": mt,
+        "pw": pw,
+        "ph": ph,
+        "bottom": mt + ph,
+        "right": ml + pw,
+        "points": pts,
+        "xticks": [
+            {"x": round(x_of(d), 1), "label": d} for d in range(0, max_days + 1, 30)
+        ],
+        "yticks": [{"y": round(y_of(v), 1), "label": v} for v in (0, 25, 50, 75, 100)],
+        "window_x": round(x_of(window), 1),
+        "window_days": window,
+        "y_green": round(y_of(float(tiers["green_min"])), 1),
+        "y_amber": round(y_of(float(tiers["amber_min"])), 1),
+        "green_min": tiers["green_min"],
+        "amber_min": tiers["amber_min"],
+    }
+
+
 def prepare(
     config: dict[str, Any],
     accounts: pd.DataFrame,
     scores: pd.DataFrame,
     audit: pd.DataFrame,
+    telemetry: pd.DataFrame | None = None,
 ) -> dict[str, Any]:
     """Turn the CSVs into the context the template renders."""
     df = _merge(accounts, scores, audit)
@@ -194,6 +442,13 @@ def prepare(
     for r in ordered:
         table.append(
             {
+                "id": r["account_id"],
+                "flag_keys": r["flag_list"],
+                "flag_items": [
+                    {"label": FLAG_LABEL[f], "rule": FLAG_RULE[f]} for f in r["flag_list"]
+                ],
+                "groups": _groups(r, r["account_id"] in queue_ids),
+                "detail": _detail(r, telemetry, config["scoring"]["weights"], qbr_stale),
                 "name": r["name"],
                 "context": f"{r['industry']}, {r['region']}",
                 "tier": r["tier"],
@@ -208,12 +463,32 @@ def prepare(
             }
         )
 
+    group_counts = {"all": len(table)}
+    for g in ("queue", "risk", "silent", "expansion", "steady"):
+        group_counts[g] = sum(1 for t in table if g in t["groups"])
+    by_id = {t["id"]: t for t in table}
+    for q in queue:
+        q["brief"] = by_id[q["id"]]["detail"]["brief"]
+
     # Value audit rows, biggest modelled value first. Unmeasurable gains show as such.
     value_rows = []
     for _, r in df.sort_values("value_eur_base", ascending=False).iterrows():
         measurable = bool(r["measurable_gain"])
         value_rows.append(
             {
+                "id": r["account_id"],
+                "fte_low": fmt_fte(r["fte_unlocked_low"]),
+                "fte_base": fmt_fte(r["fte_unlocked_base"]),
+                "fte_high": fmt_fte(r["fte_unlocked_high"]),
+                "value_low": fmt_eur(r["value_eur_low"]),
+                "value_high": fmt_eur(r["value_eur_high"]),
+                "roi_low": fmt_x(roi_of(r, "low")),
+                "roi_high": fmt_x(roi_of(r, "high")),
+                "breakeven": (
+                    f"{min(1.0, r['licence_cost_eur'] / r['value_eur_low']):.0%}"
+                    if measurable and r["value_eur_low"] > 0 and r["licence_cost_eur"] < r["value_eur_low"]
+                    else ("never" if measurable else "n/a")
+                ),
                 "name": r["name"],
                 "measurable": measurable,
                 "cycle_change": f"{abs(r['cycle_change']):.0%} {'shorter' if r['cycle_change'] < 0 else 'longer'}",
@@ -221,9 +496,9 @@ def prepare(
                 "value": f"{fmt_eur(r['value_eur_low'])} to {fmt_eur(r['value_eur_high'])}",
                 "value_base": fmt_eur(r["value_eur_base"]),
                 "licence": fmt_eur(r["licence_cost_eur"]),
-                "roi": f"{fmt_x(r['roi_low'])} to {fmt_x(r['roi_high'])}",
-                "roi_base": fmt_x(r["roi_base"]),
-                "upper_bound": measurable and r["roi_base"] > ROI_SANITY_X,
+                "roi": f"{fmt_x(roi_of(r, 'low'))} to {fmt_x(roi_of(r, 'high'))}",
+                "roi_base": fmt_x(roi_of(r, "base")),
+                "upper_bound": measurable and roi_of(r, "base") > ROI_SANITY_X,
                 "expansion": fmt_eur(r["expansion_arr_eur"]) if r["expansion_arr_eur"] > 0 else "",
                 "talk_track": r["cfo_talk_track"],
             }
@@ -300,7 +575,42 @@ def prepare(
         "expansion_ratio": config["flags"]["expansion_signal"]["engineers_to_seats_ratio"],
     }
 
+    queue_rank = {a["account_id"]: i + 1 for i, (_, a) in enumerate(queue_rows.iterrows())}
+    data = {
+        "asof": str(config["report_date"]),
+        "params": {
+            "factor": float(ve["hours_saved_factor"]),
+            "cap": float(ve["max_hours_saved_per_week"]),
+            "loaded": float(ve["loaded_cost_per_engineer_eur"]),
+            "sens": {
+                "low": float(ve["sensitivity_low"]),
+                "base": 1.0,
+                "high": float(ve["sensitivity_high"]),
+            },
+            "roi_sanity": ROI_SANITY_X,
+            "window": window,
+        },
+        "accounts": [
+            _account_json(r, config, queue_rank.get(r["account_id"]))
+            for _, r in df.iterrows()
+        ],
+    }
+    soonest = int(in_window["days_to_renewal"].min()) if len(in_window) else None
+    hero = {
+        "headline": (
+            f"{len(in_window)} accounts renew inside {window} days with a risk flag."
+            if len(in_window)
+            else "No flagged account renews inside the window."
+        ),
+        "soonest": soonest,
+        "queue_licence": summary["queue_licence"],
+    }
+
     return {
+        "data": data,
+        "group_counts": group_counts,
+        "hero": hero,
+        "radar": _radar(df, queue_ids, config, window),
         "report_date": str(config["report_date"]),
         "summary": summary,
         "queue": queue,
@@ -335,6 +645,7 @@ def build(
         pd.read_csv(data / "accounts.csv"),
         pd.read_csv(data / "account_scores.csv"),
         pd.read_csv(data / "value_audit.csv"),
+        pd.read_csv(data / "weekly_telemetry.csv"),
     )
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
