@@ -8,7 +8,9 @@ Raw usage counts and one-off survey sentiment rarely predict whether an enterpri
 
 ## See the result
 
-Open [`docs/sample_report.html`](docs/sample_report.html) in a browser. It is one self-contained file: no scripts, no external links. GitHub shows the source, so download it first.
+**[View the report](https://alymetwaly.github.io/adoption-to-renewal/sample_report.html)**. The data is synthetic: 15 invented accounts.
+
+The same file is in the repo as [`docs/sample_report.html`](docs/sample_report.html). It is one self-contained page: no scripts, no external links.
 
 The first screen shows four numbers, then the three accounts to act on first. Each action card follows one chain: signal, action, what to verify first, what done looks like.
 
