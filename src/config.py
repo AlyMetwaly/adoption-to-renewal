@@ -115,8 +115,36 @@ def _validate_value_audit(value_audit: Any) -> None:
     if not isinstance(value_audit, dict) or not value_audit:
         raise ValueError("value_audit must be a non-empty mapping")
 
+    skip_positive_only = {"min_measurable_change"}
     for key, value in value_audit.items():
         if not isinstance(value, (int, float)):
             raise ValueError(f"value_audit.{key} must be numeric, got {value!r}")
-        if value <= 0:
+        if key not in skip_positive_only and value <= 0:
             raise ValueError(f"value_audit.{key} must be greater than 0, got {value}")
+
+    sensitivity_low = value_audit.get("sensitivity_low")
+    sensitivity_high = value_audit.get("sensitivity_high")
+    if sensitivity_low is None or sensitivity_high is None:
+        raise ValueError(
+            "value_audit must include sensitivity_low and sensitivity_high"
+        )
+    if not (0 < sensitivity_low < 1 < sensitivity_high):
+        raise ValueError(
+            "value_audit requires 0 < sensitivity_low < 1 < sensitivity_high"
+        )
+
+    min_measurable_change = value_audit.get("min_measurable_change")
+    if min_measurable_change is None:
+        raise ValueError("value_audit must include min_measurable_change")
+    if not (0 < min_measurable_change <= 0.5):
+        raise ValueError(
+            "value_audit.min_measurable_change must be between 0 and 0.5"
+        )
+
+    working_weeks = value_audit.get("working_weeks_per_year")
+    if working_weeks is None:
+        raise ValueError("value_audit must include working_weeks_per_year")
+    if not (1 <= working_weeks <= 52):
+        raise ValueError(
+            "value_audit.working_weeks_per_year must be between 1 and 52"
+        )

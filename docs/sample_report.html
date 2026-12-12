@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adoption to Renewal: account health and value audit</title>
+<style>
+  :root {
+    --paper: #fafaf7;
+    --card: #ffffff;
+    --ink: #1c2430;
+    --muted: #5b6573;
+    --rule: #dcdfe3;
+    --red: #b42318;
+    --red-bg: #fdeceb;
+    --amber: #915b00;
+    --amber-bg: #fdf3dc;
+    --green: #1f6b3a;
+    --green-bg: #e6f3ea;
+    --accent: #23415f;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .num, td.n, th.n { font-variant-numeric: tabular-nums; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  header.top { border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 8px; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.25rem; margin: 48px 0 4px; letter-spacing: -0.005em; }
+  h3 { font-size: 1rem; margin: 0; }
+  p { margin: 8px 0; }
+  .sub { color: var(--muted); margin: 0; }
+  .badge {
+    display: inline-block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; border: 1px solid var(--ink); border-radius: 3px; padding: 1px 6px;
+    margin-right: 6px;
+  }
+  nav.jump { margin: 12px 0 0; font-size: 0.9rem; }
+  nav.jump a { color: var(--accent); margin-right: 16px; }
+  .lede { color: var(--muted); max-width: 70ch; margin: 4px 0 16px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 8px; }
+  .kpi { background: var(--card); border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px; }
+  .kpi .v { font-size: 1.6rem; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+  .pill {
+    display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 0.78rem;
+    font-weight: 600; white-space: nowrap;
+  }
+  .pill.red { background: var(--red-bg); color: var(--red); }
+  .pill.amber { background: var(--amber-bg); color: var(--amber); }
+  .pill.green { background: var(--green-bg); color: var(--green); }
+  .tag { display: inline-block; font-size: 0.78rem; color: var(--muted); border: 1px solid var(--rule);
+         border-radius: 3px; padding: 0 6px; margin: 0 4px 2px 0; white-space: nowrap; }
+
+  .queue { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-top: 3px solid var(--red);
+          border-radius: 4px; padding: 14px 16px; }
+  .card header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card .rank { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .card .meta { color: var(--muted); font-size: 0.85rem; margin: 2px 0 10px; }
+  .card .urg { font-weight: 650; color: var(--red); font-size: 0.85rem; }
+  dl.dec { margin: 0; font-size: 0.9rem; }
+  dl.dec dt { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+              color: var(--muted); margin-top: 10px; }
+  dl.dec dd { margin: 1px 0 0; }
+  dl.dec ul { margin: 2px 0 0; padding-left: 18px; }
+  .next { font-size: 0.9rem; color: var(--muted); margin-top: 12px; }
+
+  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+       background: #f3f4f1; position: sticky; top: 0; }
+  th.n, td.n { text-align: right; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tr.queued td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+  td .sub { font-size: 0.8rem; }
+  .note { font-size: 0.85rem; color: var(--muted); margin: 8px 0; max-width: 80ch; }
+  .warn { color: var(--amber); font-weight: 600; font-size: 0.78rem; }
+  .none { color: var(--muted); font-style: italic; }
+
+  details { background: var(--card); border: 1px solid var(--rule); border-radius: 4px;
+            padding: 8px 12px; margin: 6px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 6px 0 2px; color: #2c3644; }
+
+  .cannot { background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--amber);
+            border-radius: 4px; padding: 4px 18px 12px; }
+  .cannot li { margin: 8px 0; }
+  .method { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .method dl { margin: 0; font-size: 0.9rem; }
+  .method dt { font-weight: 650; margin-top: 8px; }
+  .method dd { margin: 0; color: #2c3644; }
+  footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--rule);
+           color: var(--muted); font-size: 0.82rem; }
+
+  @media (max-width: 860px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .queue, .method { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    main { padding: 0; }
+    .card, .kpi, details, .scroll { break-inside: avoid; }
+    details { display: block; }
+    th { position: static; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+  <h1>Adoption to Renewal</h1>
+  <p class="sub"><span class="badge">Synthetic data</span>Account health, renewal risk and value audit for AI coding-assistant rollouts. 15 invented accounts, as of 2026-12-15.</p>
+  <nav class="jump" aria-label="Sections">
+    <a href="#act">Where to act first</a>
+    <a href="#accounts">All accounts</a>
+    <a href="#value">Value audit</a>
+    <a href="#cannot">What this cannot prove</a>
+    <a href="#method">Method</a>
+  </nav>
+</header>
+
+<section id="act">
+  <div class="kpis">
+    <div class="kpi"><div class="v">3 of 15</div><div class="l">accounts with a renewal risk flag and a renewal inside 120 days</div></div>
+    <div class="kpi"><div class="v">€480k</div><div class="l">annual licence value in the three-account action queue</div></div>
+    <div class="kpi"><div class="v">7 of 15</div><div class="l">accounts show a measurable gain. 7 of them clear break-even in the low case</div></div>
+    <div class="kpi"><div class="v">61%</div><div class="l">of purchased seats active in the recent window, weighted by seats</div></div>
+  </div>
+  <p class="note">Health: 7 green, 4 amber, 4 red. Total annual licence across the portfolio: €2.1M.</p>
+
+  <h2>Where to act first</h2>
+  <p class="lede">Flagged accounts that renew inside 120 days, ranked by licence value at stake. Each card runs signal, action, what to verify first, and what done looks like. Flags are hypotheses to check, not predictions of churn.</p>
+  <div class="queue">
+    <article class="card">
+      <header>
+        <span class="rank">#1</span>
+        <span class="urg">Act within two weeks</span>
+      </header>
+      <h3>Larkmere Energy</h3>
+      <p class="meta">Energy, UK, 950 engineers</p>
+      <p style="margin:0 0 4px">
+        <span class="pill red">Red 23</span>
+        <span class="num"> renews in 76 days</span>
+        <span class="num"> · €199k licence</span>
+      </p>
+      <p style="margin:0"><span class="tag">Champion risk</span><span class="tag">Renewal at risk</span></p>
+      <dl class="dec">
+        <dt>Signal</dt><dd>health score 23 (red) with renewal in 76 days</dd>
+        <dt>Action</dt><dd>Escalate to the account lead and AE this week; agree a save plan with dated milestones.</dd>
+        <dt>Verify first</dt>
+        <dd>Confirm with the account lead that the usage drop is not a reorg or a reporting artefact.
+          <ul><li>No QBR for 140 days</li><li>Sponsor not engaged</li><li>No measurable PR cycle-time gain yet, so no value case</li><li>42% of purchased seats active</li></ul>
+        </dd>
+        <dt>Done when</dt><dd>A save plan with dated milestones, agreed with the sponsor, before the renewal date.</dd>
+      </dl>
+    </article>
+    <article class="card">
+      <header>
+        <span class="rank">#2</span>
+        <span class="urg">Act within two weeks</span>
+      </header>
+      <h3>Orvane Health</h3>
+      <p class="meta">Healthcare, DACH, 680 engineers</p>
+      <p style="margin:0 0 4px">
+        <span class="pill green">Green 71</span>
+        <span class="num"> renews in 57 days</span>
+        <span class="num"> · €166k licence</span>
+      </p>
+      <p style="margin:0"><span class="tag">Competitive risk</span></p>
+      <dl class="dec">
+        <dt>Signal</dt><dd>evaluating an alternative with renewal in 57 days</dd>
+        <dt>Action</dt><dd>Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.</dd>
+        <dt>Verify first</dt>
+        <dd>Confirm which workflow the alternative is being tested on, and who sponsors the test.
+          <ul><li>64% of purchased seats active</li></ul>
+        </dd>
+        <dt>Done when</dt><dd>A value review held with the economic buyer, with a head-to-head on their top workflow.</dd>
+      </dl>
+    </article>
+    <article class="card">
+      <header>
+        <span class="rank">#3</span>
+        <span class="urg">Act this week</span>
+      </header>
+      <h3>Kestrava Freight</h3>
+      <p class="meta">Logistics, Nordics, 420 engineers</p>
+      <p style="margin:0 0 4px">
+        <span class="pill green">Green 70</span>
+        <span class="num"> renews in 31 days</span>
+        <span class="num"> · €116k licence</span>
+      </p>
+      <p style="margin:0"><span class="tag">Competitive risk</span></p>
+      <dl class="dec">
+        <dt>Signal</dt><dd>evaluating an alternative with renewal in 31 days</dd>
+        <dt>Action</dt><dd>Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.</dd>
+        <dt>Verify first</dt>
+        <dd>Confirm which workflow the alternative is being tested on, and who sponsors the test.
+          <ul><li>63% of purchased seats active</li></ul>
+        </dd>
+        <dt>Done when</dt><dd>A value review held with the economic buyer, with a head-to-head on their top workflow.</dd>
+      </dl>
+    </article>
+  </div>
+  <p class="next">Next in line: <strong>Brightfen Telecom</strong>, €364k licence, champion risk, renews in 134 days, just outside the 120-day window. It is the largest account not yet in the queue.</p>
+</section>
+
+<section id="accounts">
+  <h2>All accounts</h2>
+  <p class="lede">Urgent flagged accounts first, then other flagged accounts, then silent churn, then the rest. Within each group, lowest health score first. A red bar marks the queue.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th>Account</th><th>Health</th><th class="n">Renews in</th><th>Signal</th><th>Why</th><th>Next action</th>
+    </tr></thead>
+    <tbody>
+      <tr class="queued">
+        <td><strong>Larkmere Energy</strong><div class="sub">Energy, UK</div></td>
+        <td style="white-space:nowrap"><span class="pill red">Red</span> <span class="num">23</span></td>
+        <td class="n">76 days</td>
+        <td><span class="tag">Champion risk</span><span class="tag">Renewal at risk</span></td>
+        <td>health score 23 (red) with renewal in 76 days</td>
+        <td>Escalate to the account lead and AE this week; agree a save plan with dated milestones.</td>
+      </tr>
+      <tr class="queued">
+        <td><strong>Kestrava Freight</strong><div class="sub">Logistics, Nordics</div></td>
+        <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">70</span></td>
+        <td class="n">31 days</td>
+        <td><span class="tag">Competitive risk</span></td>
+        <td>evaluating an alternative with renewal in 31 days</td>
+        <td>Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.</td>
+      </tr>
+      <tr class="queued">
+        <td><strong>Orvane Health</strong><div class="sub">Healthcare, DACH</div></td>
+        <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">71</span></td>
+        <td class="n">57 days</td>
+        <td><span class="tag">Competitive risk</span></td>
+        <td>evaluating an alternative with renewal in 57 days</td>
+        <td>Book a value review with the economic buyer before renewal; bring the value audit and a head-to-head on their top workflow.</td>
+      </tr>
+      <tr>
+        <td><strong>Pellora Software</strong><div class="sub">Software, DACH</div></td>
+        <td style="white-space:nowrap"><span class="pill red">Red</span> <span class="num">25</span></td>
+        <td class="n">161 days</td>
+        <td><span class="tag">Champion risk</span></td>
+        <td>active-seat share dropped 21% vs lookback window; executive sponsor disengaged</td>
+        <td>Identify and brief a new champion; book an executive sponsor reset within two weeks.</td>
+      </tr>
+      <tr>
+        <td><strong>Ashwyn Pharma</strong><div class="sub">Pharmaceuticals, Benelux</div></td>
+        <td style="white-space:nowrap"><span class="pill red">Red</span> <span class="num">39</span></td>
+        <td class="n">168 days</td>
+        <td><span class="tag">Champion risk</span></td>
+        <td>active-seat share dropped 23% vs lookback window; executive sponsor disengaged</td>
+        <td>Identify and brief a new champion; book an executive sponsor reset within two weeks.</td>
+      </tr>
+      <tr>
+        <td><strong>Brightfen Telecom</strong><div class="sub">Telecom, DACH</div></td>
+        <td style="white-space:nowrap"><span class="pill red">Red</span> <span class="num">44</span></td>
+        <td class="n">134 days</td>
+        <td><span class="tag">Champion risk</span></td>
+        <td>active-seat share dropped 24% vs lookback window; executive sponsor disengaged</td>
+        <td>Identify and brief a new champion; book an executive sponsor reset within two weeks.</td>
+      </tr>
+      <tr>
+        <td><strong>Selkari Games</strong><div class="sub">Gaming, Nordics</div></td>
+        <td style="white-space:nowrap"><span class="pill amber">Amber</span> <span class="num">55</span></td>
+        <td class="n">126 days</td>
+        <td><span class="tag">Silent churn</span></td>
+        <td>70% of seats active, but sessions per user flat (+3%) and PR cycle time flat (+3%)</td>
+        <td>Run a workflow audit with three teams to find where use stops at autocomplete; launch enablement on one agent workflow.</td>
+      </tr>
+      <tr>
+        <td><strong>Haldvik Maritime</strong><div class="sub">Maritime, Nordics</div></td>
+        <td style="white-space:nowrap"><span class="pill amber">Amber</span> <span class="num">61</span></td>
+        <td class="n">148 days</td>
+        <td><span class="tag">Silent churn</span></td>
+        <td>69% of seats active, but sessions per user flat (+3%) and PR cycle time flat (-3%)</td>
+        <td>Run a workflow audit with three teams to find where use stops at autocomplete; launch enablement on one agent workflow.</td>
+      </tr>
+      <tr>
+        <td><strong>Nyberra Logistics</strong><div class="sub">Logistics, Benelux</div></td>
+        <td style="white-space:nowrap"><span class="pill amber">Amber</span> <span class="num">54</span></td>
+        <td class="n">182 days</td>
+        <td><span class="none">None</span></td>
+        <td>No flag raised</td>
+        <td>Keep the regular QBR rhythm.</td>
+      </tr>
+      <tr>
+        <td><strong>Corvella Media</strong><div class="sub">Media, UK</div></td>
+        <td style="white-space:nowrap"><span class="pill amber">Amber</span> <span class="num">56</span></td>
+        <td class="n">154 days</td>
+        <td><span class="none">None</span></td>
+        <td>No flag raised</td>
+        <td>Keep the regular QBR rhythm.</td>
+      </tr>
+      <tr>
+        <td><strong>Quillith Retail</strong><div class="sub">Retail, UK</div></td>
+        <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">93</span></td>
+        <td class="n">266 days</td>
+        <td><span class="tag">Expansion signal</span></td>
+        <td>71% seat adoption at green tier; 1.5x engineers to licensed seats</td>
+        <td>Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
+      </tr>
+      <tr>
+        <td><strong>Vardon Mobility</strong><div class="sub">Automotive, DACH</div></td>
+        <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">93</span></td>
+        <td class="n">266 days</td>
+        <td><span class="none">None</span></td>
+        <td>No flag raised</td>
+        <td>Keep the regular QBR rhythm.</td>
+      </tr>
+      <tr>
+        <td><strong>Morrowen Insurance</strong><div class="sub">Insurance, Nordics</div></td>
+        <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">99</span></td>
+        <td class="n">141 days</td>
+        <td><span class="tag">Expansion signal</span></td>
+        <td>88% seat adoption with improving delivery (-23% cycle time)</td>
+        <td>Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
+      </tr>
+      <tr>
+        <td><strong>Tesselby Bank</strong><div class="sub">Financial Services, Benelux</div></td>
+        <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">100</span></td>
+        <td class="n">116 days</td>
+        <td><span class="tag">Expansion signal</span></td>
+        <td>85% seat adoption with improving delivery (-26% cycle time)</td>
+        <td>Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
+      </tr>
+      <tr>
+        <td><strong>Elsund Automotive</strong><div class="sub">Automotive, Benelux</div></td>
+        <td style="white-space:nowrap"><span class="pill green">Green</span> <span class="num">100</span></td>
+        <td class="n">128 days</td>
+        <td><span class="tag">Expansion signal</span></td>
+        <td>96% seat adoption at green tier; 2.2x engineers to licensed seats</td>
+        <td>Take an expansion proposal to the AE: seats for unlicensed engineers, backed by outcome data.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="value">
+  <h2>Value audit: modelled capacity, not cash</h2>
+  <p class="lede">What faster pull request cycle time could be worth if it freed real engineering time, shown as a low to high range. The low case is the headline. The high case is upside, not a plan.</p>
+  <div class="kpis" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="kpi"><div class="v">€3.6M</div><div class="l">low-case capacity value a year, 7 accounts with a measurable gain</div></div>
+    <div class="kpi"><div class="v">€901k</div><div class="l">licence cost for those same 7 accounts</div></div>
+    <div class="kpi"><div class="v">4.0x</div><div class="l">low-case return on that licence, before any realisation haircut</div></div>
+  </div>
+  <p class="note">Range for the same accounts: €3.6M to €10.8M a year. The other 8 accounts show no cycle-time gain above the noise threshold, so they count as zero value, not as a small positive number. One account, Tesselby Bank, makes up 50% of the base-case total, so the portfolio figure leans on it.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th>Account</th><th class="n">PR cycle time</th><th class="n">Capacity, FTE-equivalent</th>
+      <th class="n">Capacity value a year</th><th class="n">Licence</th><th class="n">ROI, low to high</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Tesselby Bank</strong><div class="sub">Expansion signal: +€99k licence</div></td>
+        <td class="n">26% shorter</td>
+        <td class="n">18 to 55</td>
+        <td class="n">€1.8M to €5.5M<div class="sub">base €3.6M</div></td>
+        <td class="n">€298k</td>
+        <td class="n">6.1x to 18.3x<div class="sub">base 12.2x</div><div class="warn">Above 10x: read as an upper bound</div></td>
+      </tr>
+      <tr>
+        <td><strong>Morrowen Insurance</strong><div class="sub">Expansion signal: +€73k licence</div></td>
+        <td class="n">23% shorter</td>
+        <td class="n">7.4 to 22</td>
+        <td class="n">€744k to €2.2M<div class="sub">base €1.5M</div></td>
+        <td class="n">€172k</td>
+        <td class="n">4.3x to 12.9x<div class="sub">base 8.6x</div></td>
+      </tr>
+      <tr>
+        <td><strong>Vardon Mobility</strong></td>
+        <td class="n">19% shorter</td>
+        <td class="n">4.0 to 12</td>
+        <td class="n">€401k to €1.2M<div class="sub">base €801k</div></td>
+        <td class="n">€93k</td>
+        <td class="n">4.3x to 13.0x<div class="sub">base 8.6x</div></td>
+      </tr>
+      <tr>
+        <td><strong>Orvane Health</strong></td>
+        <td class="n">8% shorter</td>
+        <td class="n">2.1 to 6.3</td>
+        <td class="n">€211k to €634k<div class="sub">base €422k</div></td>
+        <td class="n">€166k</td>
+        <td class="n">1.3x to 3.8x<div class="sub">base 2.5x</div></td>
+      </tr>
+      <tr>
+        <td><strong>Quillith Retail</strong><div class="sub">Expansion signal: +€20k licence</div></td>
+        <td class="n">20% shorter</td>
+        <td class="n">1.8 to 5.5</td>
+        <td class="n">€182k to €545k<div class="sub">base €364k</div></td>
+        <td class="n">€40k</td>
+        <td class="n">4.6x to 13.7x<div class="sub">base 9.2x</div></td>
+      </tr>
+      <tr>
+        <td><strong>Kestrava Freight</strong></td>
+        <td class="n">9% shorter</td>
+        <td class="n">1.3 to 4.0</td>
+        <td class="n">€134k to €403k<div class="sub">base €268k</div></td>
+        <td class="n">€116k</td>
+        <td class="n">1.2x to 3.5x<div class="sub">base 2.3x</div></td>
+      </tr>
+      <tr>
+        <td><strong>Elsund Automotive</strong><div class="sub">Expansion signal: +€20k licence</div></td>
+        <td class="n">30% shorter</td>
+        <td class="n">1.2 to 3.6</td>
+        <td class="n">€121k to €364k<div class="sub">base €243k</div></td>
+        <td class="n">€17k</td>
+        <td class="n">7.3x to 22.0x<div class="sub">base 14.7x</div><div class="warn">Above 10x: read as an upper bound</div></td>
+      </tr>
+      <tr>
+        <td><strong>Selkari Games</strong></td>
+        <td class="n">3% longer</td>
+        <td class="n none" colspan="2">No measurable gain</td>
+        <td class="n">€60k</td>
+        <td class="n none">n/a</td>
+      </tr>
+      <tr>
+        <td><strong>Brightfen Telecom</strong></td>
+        <td class="n">5% shorter</td>
+        <td class="n none" colspan="2">No measurable gain</td>
+        <td class="n">€364k</td>
+        <td class="n none">n/a</td>
+      </tr>
+      <tr>
+        <td><strong>Ashwyn Pharma</strong></td>
+        <td class="n">4% shorter</td>
+        <td class="n none" colspan="2">No measurable gain</td>
+        <td class="n">€215k</td>
+        <td class="n none">n/a</td>
+      </tr>
+      <tr>
+        <td><strong>Pellora Software</strong></td>
+        <td class="n">12% longer</td>
+        <td class="n none" colspan="2">No measurable gain</td>
+        <td class="n">€126k</td>
+        <td class="n none">n/a</td>
+      </tr>
+      <tr>
+        <td><strong>Larkmere Energy</strong></td>
+        <td class="n">15% longer</td>
+        <td class="n none" colspan="2">No measurable gain</td>
+        <td class="n">€199k</td>
+        <td class="n none">n/a</td>
+      </tr>
+      <tr>
+        <td><strong>Haldvik Maritime</strong></td>
+        <td class="n">3% shorter</td>
+        <td class="n none" colspan="2">No measurable gain</td>
+        <td class="n">€36k</td>
+        <td class="n none">n/a</td>
+      </tr>
+      <tr>
+        <td><strong>Nyberra Logistics</strong></td>
+        <td class="n">2% shorter</td>
+        <td class="n none" colspan="2">No measurable gain</td>
+        <td class="n">€132k</td>
+        <td class="n none">n/a</td>
+      </tr>
+      <tr>
+        <td><strong>Corvella Media</strong></td>
+        <td class="n">2% shorter</td>
+        <td class="n none" colspan="2">No measurable gain</td>
+        <td class="n">€83k</td>
+        <td class="n none">n/a</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Expansion signals across 4 accounts add up to €212k of extra annual licence. That is a pipeline hypothesis, not a forecast.</p>
+
+  <h2 style="font-size:1.05rem">Talk tracks for the accounts that matter</h2>
+  <p class="note">One short script per account with a value story or an open intervention. Open one to read it.</p>
+  <details>
+    <summary>Tesselby Bank</summary>
+    <p>766 active engineers are shipping with PR cycle time 26% shorter than at the start: an estimated 36.4 FTE of capacity, worth €3.6M a year (range €1.8M-€5.5M), against €298k in licence cost. The renewal is a capacity decision, not a software expense.</p>
+  </details>
+  <details>
+    <summary>Morrowen Insurance</summary>
+    <p>457 active engineers are shipping with PR cycle time 23% shorter than at the start: an estimated 14.9 FTE of capacity, worth €1.5M a year (range €744k-€2.2M), against €172k in licence cost. The renewal is a capacity decision, not a software expense.</p>
+  </details>
+  <details>
+    <summary>Vardon Mobility</summary>
+    <p>210 active engineers are shipping with PR cycle time 19% shorter than at the start: an estimated 8.0 FTE of capacity, worth €801k a year (range €401k-€1.2M), against €93k in licence cost. The renewal is a capacity decision, not a software expense.</p>
+  </details>
+  <details>
+    <summary>Orvane Health <span class="tag">in the action queue</span></summary>
+    <p>The gains are real but modest: PR cycle time is 8% shorter, worth an estimated €422k a year against €166k in licence cost. Before renewal, show where deeper use would grow that number.</p>
+  </details>
+  <details>
+    <summary>Quillith Retail</summary>
+    <p>86 active engineers are shipping with PR cycle time 20% shorter than at the start: an estimated 3.6 FTE of capacity, worth €364k a year (range €182k-€545k), against €40k in licence cost. The renewal is a capacity decision, not a software expense.</p>
+  </details>
+  <details>
+    <summary>Kestrava Freight <span class="tag">in the action queue</span></summary>
+    <p>The gains are real but modest: PR cycle time is 9% shorter, worth an estimated €268k a year against €116k in licence cost. Before renewal, show where deeper use would grow that number.</p>
+  </details>
+  <details>
+    <summary>Elsund Automotive</summary>
+    <p>48 active engineers are shipping with PR cycle time 30% shorter than at the start: an estimated 2.4 FTE of capacity, worth €243k a year (range €121k-€364k), against €17k in licence cost. The renewal is a capacity decision, not a software expense.</p>
+  </details>
+  <details>
+    <summary>Larkmere Energy <span class="tag">in the action queue</span></summary>
+    <p>There is no measurable delivery gain yet: PR cycle time changed +15% while 42% of seats are active. Lead the renewal with a recovery plan and a 60-day target, not an ROI case.</p>
+  </details>
+</section>
+
+<section id="cannot">
+  <h2>What this report cannot prove</h2>
+  <div class="cannot">
+    <ul>
+      <li><strong>PR cycle time is elapsed time, not labour.</strong> A shorter cycle can come from less waiting or faster review. It does not mean the same fraction fewer hours of engineering work. The model converts it to hours with a stated factor (0.15) and a cap (4 hours per user per week).</li>
+      <li><strong>FTE-equivalent is capacity, not saving.</strong> Freed time only turns into money if it produces more output, avoids a hire or cuts spend. Nothing here shows that. Read the euro figures as an upper limit on value, not as cash.</li>
+      <li><strong>No attribution.</strong> The synthetic data has no control group. In a real account, a reorg, a tooling change or a quiet quarter could move cycle time too. Credit to the assistant needs a baseline and a haircut, and this model applies neither.</li>
+      <li><strong>Flags are signals.</strong> Each one is a prompt to check with the account team, and each action card says what to verify first. None of them is a probability of churn.</li>
+      <li><strong>The data is invented.</strong> Fifteen made-up accounts, one generator, one seed. The point of the demo is the logic and the way it is reported, not the numbers.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="method">
+  <h2>Method</h2>
+  <p class="lede">Every threshold below is read from <code>config.yaml</code> when the report is built.</p>
+  <div class="method">
+    <dl>
+      <dt>Health score, out of 100</dt>
+      <dd>Breadth 25, depth 20, outcome 25, quality 10, relationship 20. Recent 4 weeks against an early 4-week baseline.</dd>
+      <dt>Tiers</dt>
+      <dd>Green at 70 or above, amber at 50 or above, red below that.</dd>
+      <dt>Flag rules</dt>
+      <dd>
+        <em>Renewal at risk:</em> red tier with renewal inside 120 days.<br>
+        <em>Competitive risk:</em> evaluating an alternative with renewal inside 120 days.<br>
+        <em>Champion risk:</em> seat breadth down 20% or more over 6 weeks, or a disengaged sponsor.<br>
+        <em>Silent churn:</em> at least 60% of seats active, but depth of use and PR cycle time both flat within 5%.<br>
+        <em>Expansion signal:</em> not red, and either at least 85% of seats active with cycle time falling, or green with 1.5 or more engineers per seat.
+      </dd>
+      <dt>Action queue</dt>
+      <dd>Flagged for renewal risk, renews inside 120 days, ranked by licence cost. Top three shown. A QBR older than 120 days counts as stale.</dd>
+    </dl>
+    <dl>
+      <dt>Value audit chain</dt>
+      <dd>Mean PR cycle time, baseline against recent window. A change under 5% counts as noise and as zero. Otherwise hours saved per active engineer per week = hours cut from median PR cycle time × 0.15, capped at 4.</dd>
+      <dt>From hours to euros</dt>
+      <dd>Weekly hours × recent active users × 44 working weeks gives an FTE-equivalent. Multiply by a loaded cost of €100,000 per engineer a year.</dd>
+      <dt>Sensitivity</dt>
+      <dd>Low is 0.5x and high is 1.5x the base case. ROI is value divided by licence cost at each point. A base ROI above 10x is marked as an upper bound.</dd>
+      <dt>Licence cost</dt>
+      <dd>Seats purchased × $30 a month, converted at 0.92 USD to EUR. Public list price for a team seat. Enterprise pricing is quote-based, so treat it as a stand-in.</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  Synthetic data. Modelled estimate of capacity, not measured time saved. Not investment, hiring or pricing advice. Built from the CSVs in <code>data/</code> by <code>python -m src.build_report</code>.
+</footer>
+
+</main>
+</body>
+</html>

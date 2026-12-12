@@ -81,7 +81,7 @@ def _why_silent_churn(
 
 
 def _why_champion_risk(breadth_drop: float, sponsor_engaged: bool) -> str:
-    parts = [f"active-seat share dropped {_pct(breadth_drop)} vs lookback window"]
+    parts = [f"active-seat share dropped {breadth_drop * 100:.0f}% vs lookback window"]
     if not sponsor_engaged:
         parts.append("executive sponsor disengaged")
     return "; ".join(parts)
