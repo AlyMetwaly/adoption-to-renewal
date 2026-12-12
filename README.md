@@ -10,9 +10,15 @@ Raw usage counts and one-off survey sentiment rarely predict whether an enterpri
 
 **[View the report](https://alymetwaly.github.io/adoption-to-renewal/sample_report.html)**. The data is synthetic: 15 invented accounts.
 
-The same file is in the repo as [`docs/sample_report.html`](docs/sample_report.html). It is one self-contained page: no scripts, no external links.
+The same file is in the repo as [`docs/sample_report.html`](docs/sample_report.html). It is one self-contained page: a small inline script and nothing loaded from the web, so it also works offline.
 
-The first screen shows four numbers, then the three accounts to act on first. Each action card follows one chain: signal, action, what to verify first, what done looks like.
+What you can do on the page:
+
+- **Renewal radar.** Every account plotted by health score against days to renewal. Hover, tab or click a bubble to read the account.
+- **Action queue.** The three accounts to act on first, each with signal, action, what to verify first and what done looks like. Copy a brief for any account.
+- **Account explorer.** Filter, search (press `/`), sort and open any row for the score breakdown, 26-week seat and cycle-time trends, and the CFO talk track.
+- **Value lab.** Switch the low, base or high case and change three assumptions: the share of the gain that is real, the hours saved per cycle hour cut, and the loaded cost per engineer. The ROI chart, the table and the verdict update live. Presets include a skeptical-CFO view. Copy a link to share a scenario.
+- Light and dark themes, keyboard access, and a print layout.
 
 ## How to run
 
@@ -62,7 +68,7 @@ This is a modelled estimate of capacity, not measured time saved.
 
 ## How the report is built
 
-`src/build_report.py` reads the CSVs and `config.yaml`, then renders `src/templates/report.html.j2` with Jinja2. It recomputes nothing except roll-ups. The rules it adds are small and written down in [`docs/method.md`](docs/method.md): how the action queue is ranked, when a modelled ROI is shown as an upper bound, and which accounts get a talk track.
+`src/build_report.py` reads the CSVs and `config.yaml`, then renders `src/templates/report.html.j2` with Jinja2. It recomputes nothing except roll-ups. The value lab rescales the audit's own numbers in the browser, so "As modelled" matches the audit exactly. The rules it adds are small and written down in [`docs/method.md`](docs/method.md): how the action queue is ranked, when a modelled ROI is shown as an upper bound, and which accounts get a talk track.
 
 ## What this does not prove
 
@@ -80,7 +86,7 @@ config.yaml        every threshold and assumption
 data/              inputs and outputs, all CSV
 src/               generate_data, score, value_audit, build_report, config
 src/templates/     the report template
-tests/             pytest, 48 tests
+tests/             pytest, 56 tests (a Node check keeps the page maths equal to the Python numbers)
 docs/              method.md and the sample report
 ```
 
