@@ -10,6 +10,8 @@ Raw usage counts and one-off survey sentiment rarely predict whether an enterpri
 
 **[View the report](https://alymetwaly.github.io/adoption-to-renewal/sample_report.html)**. The data is synthetic: 15 invented accounts.
 
+[![First screen of the report: headline, key figures and the start of the renewal radar](docs/img/report-first-screen.png)](https://alymetwaly.github.io/adoption-to-renewal/sample_report.html)
+
 The same file is in the repo as [`docs/sample_report.html`](docs/sample_report.html). It is one self-contained page: a small inline script and nothing loaded from the web, so it also works offline.
 
 What you can do on the page:
